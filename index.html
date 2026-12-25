@@ -185,7 +185,7 @@ k=need(["cutter","sindoor"]);if(!S.B||k)return[9,"कटर और सिंद�
 if(!S.ritual)return[10,"खुली छत का अनुष्ठान","कोने वाले ज़ीने से खुली छत पर जाओ और घंटे का अनुष्ठान करो",[2,9,8]];
 return[11,"मुख्य गेट से बचकर निकलो","गेट पर 'इस्तेमाल / छुपो' 5 सेकंड दबाए रखो",gate]}
 const CAPTIVE="अपने फ्रेंड को बुलाओ — जब तक वह न छुड़ाए, बाहर नहीं जा सकते!",RESCUER="अपने फ्रेंड को बचाओ!";
-const capId=()=>mode=="duo"&&Object.keys(P||{}).find(i=>P[i].tied);
+const capId=()=>mode!="solo"&&Object.keys(P||{}).find(i=>!P[i].dead&&(P[i].tied||P[i].down));
 const aim=()=>{const c=capId(),t=c&&c!=me?[P[c].f,P[c].x/C,P[c].z/C]:task()[3];if(t[0]==L.f)return t;return t[0]>L.f?[L.f,L.f?15:16,L.f?12:9.5]:L.f==1?[1,16,12]:[2,15,9.5]};
 function throwIt(){if(!S||!P?.[me])return;if(playing&&!L.held&&S.hand[me]&&!P[me].down)return act({k:"drop"});const k=L.held;if(!k||!playing||P[me].down||P[me].dead)return say("पहले लोटा या मटका उठाओ");let x=L.x,z=L.z;for(let i=0;i<30;i++){const nx=x-Math.sin(L.yaw)*.5,nz=z-Math.cos(L.yaw)*.5;if(!free(L.f,nx,nz,.3))break;x=nx;z=nz}act({k:"throw",i:k,f:L.f,x,z});L.held=null;SFX.crash()}let shk=0,near0=0,wh=4;
 const DIFF={e:{c:3.6,p:1.4,v:6.5,cv:3.5,b:.2,hr:20},m:{c:4.55,p:1.8,v:9.5,cv:5,b:.45,hr:26},h:{c:5.1,p:2.2,v:13,cv:7,b:.65,hr:32}},DF=()=>DIFF[S?.diff||"m"];let diff="m";document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{diff=b.dataset.d;document.querySelectorAll("[data-d]").forEach(x=>x.classList.toggle("on",x==b))});
@@ -445,7 +445,7 @@ const ROOMPTS=[2,8,15].flatMap(x=>[2,7,11].map(z=>[x==15&&z==11?14:x,z])),shuffl
 const BAG=[[],[],[]];
 function patrolQueue(){const q=[];for(let i=1;i<=3;i++){const f=(G.f+i)%3;for(let n=0;n<3;n++){if(!BAG[f].length)BAG[f]=shuffle(ROOMPTS.filter(([x,z])=>MAP[f][z]?.[x]!="#"));const[x,z]=BAG[f].pop();q.push({f,x:x*C,z:z*C})}}if(MAP[0][6]?.[15]!="#"&&R()<.6)q.splice(1,0,{f:0,x:15*C,z:6*C});return q}
 function trapTick(){const T2=S.traps||={},now=performance.now();T2.cd||={};T2.n||=0;for(const p of Object.values(P)){if(p.down||p.dead||p.hid){p.tw=0;continue}const k=Object.keys(DOORS).find(k=>{const d=DOORS[k];return d.f==p.f&&Math.abs(p.x-d.x)<.6&&Math.abs(p.z-d.z)<1.4})||0;if(k&&k!==p.tw&&!p.cr&&!(G.grace>0)&&!(T2.cd[k]>now)){T2.cd[k]=now+20000;T2.n++;alarm(p);emit({t:"c",m:"छन-छन! पायल-तार... झुककर निकलो। / Trip-wire! Crouch at doors."})}p.tw=k}}
-function ai(dt){if(!S||!P||!G)return;trapTick();ai0(dt)}
+function ai(dt){if(!S||!P||!G||window.gated)return;trapTick();ai0(dt)}
 function ai0(dt){G.bc=Math.max(0,(G.bc||0)-dt);G.lure=Math.max(0,(G.lure||0)-dt);G.bo=Math.max(0,(G.bo||0)-dt);G.bkc=Math.max(0,(G.bkc||0)-dt);if(G.stun>0){G.stun-=dt;G.drag=G.hunt=null;return}const alive=Object.values(P).filter(p=>!p.down&&!p.dead&&!p.tied);
  if(G.climb){const c=G.climb;if(Math.abs(G.x-c.sx)>.5){delete G.climb;delete G.y}else{G.hunt=G.drag=null;const end=c.up?c.z1:c.z0,dir=Math.sign(end-G.z),v=(G.st=="chase"?DF().c*.8:DF().p*1.4)*dt;G.z+=dir*Math.min(v,Math.abs(end-G.z));G.ry=dir>0?0:Math.PI;const k=Math.max(0,Math.min(1,(G.z-c.z0)/(c.z1-c.z0)));G.y=(c.lo+k)*H;G.f=k<.5?c.lo:c.lo+1;
 if(Math.abs(end-G.z)<.05){G.f=c.lo+(c.up?1:0);G.path=[];delete G.climb;delete G.y}
@@ -509,6 +509,16 @@ if(e.k=="ritual"){if(e.ok){S.ritual=1;emit({t:"c",m:"⚡ आख़िरी म�
 const ready=()=>S.power&&S.ritual&&["master","cutter","amulet","lamp","gangajal","sindoor","doll"].every(k=>S.got[k]);
 /* ---------- NETWORK (host is authoritative) ---------- */
 const send=(m)=>conns.forEach(c=>{try{c.open&&c.send(m)}catch(e){}});
+/* ---------- MULTIPLAYER START GATE + CALL FRIEND ---------- */
+const readyS=new Set;let gateEl=null,selfReady=false,callAt=0;
+function gateStart(){if(mode=="solo")return startIntro();window.gated=true;selfReady=true;gateEl=document.createElement("div");gateEl.id="loadingOverlay";gateEl.textContent=coT("दोस्तों का इंतज़ार...","Waiting for friends...");gateEl.style.cssText="position:fixed;inset:0;z-index:60;background:#050102;color:#f1d9c0;display:flex;align-items:center;justify-content:center;font-size:20px";document.body.append(gateEl);
+if(host){gateCheck();later(goNow,8000)}else{send({t:"ready"});later(goNow,12000)}}
+function gateCheck(){if(host&&selfReady&&window.gated&&conns.every(c=>!c.open||readyS.has(c.peer)))goNow()}
+function goNow(){if(!window.gated)return;window.gated=false;gateEl?.remove();if(host)send({t:"goNow"});if(G)G.grace=Math.max(G.grace||0,15);startIntro()}
+function ring(d){if(d.from==me||!playing)return;say(d.m);navigator.vibrate?.([200,100,200]);[0,180,360].forEach(t=>later(()=>tone(880,.15,.15,"square"),t))}
+function callFriend(){if(!playing||mode=="solo"||performance.now()<callAt)return;callAt=performance.now()+3000;const d={t:"call",from:me,m:"📞 "+nick+coT(" मदद माँग रहा है! जल्दी बचाओ!"," needs help! Come quickly!")};send(d);say(coT("📞 कॉल भेज दी","📞 Call sent"))}
+{const b=document.createElement("button");b.id="callBtn";b.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:64px;z-index:4;display:none;pointer-events:auto;padding:8px 14px;border-radius:20px;border:2px solid #ffd36b;color:#fff";b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();callFriend()};$("hud").append(b);addEventListener("keydown",e=>{if(e.code=="KeyH"&&!e.repeat&&e.target.tagName!="INPUT")callFriend()});
+every(()=>{const m=P[me],on=playing&&mode!="solo"&&m&&!m.dead;b.style.display=on?"block":"none";if(!on)return;const hurt=m.tied||m.down;b.textContent=coT("📞 कॉल करो","📞 Call friend");b.style.background=hurt?"#b3121a":"#200a";b.style.boxShadow=hurt?"0 0 18px #ff2a2a":"none"},400)}
 function rigWires(){if(rigWires.done)return;rigWires.done=1;const m=new T.MeshBasicMaterial({color:0x8a6a2a});for(const d of Object.values(DOORS)){const w=new T.Mesh(new T.BoxGeometry(.03,.03,2.6),m);w.position.set(d.x,.16,d.z);floors[d.f].add(w)}}
 /* jingle for everyone, and a silent breath behind you */
 {const edge=document.createElement("div");edge.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 90px 30px #7a0000;opacity:0;transition:opacity .8s";document.body.append(edge);let seen=0,next=0;
@@ -518,7 +528,7 @@ function act(e){host?apply(me,e):send({t:"e",e})}
 addEventListener("pointerdown",e=>{if(playing&&loop.dim&&G.bo>0&&G.bo<2.9&&e.target.closest("#hud button,#joy,canvas:not(#map)"))act({k:"snap"})},true);
 const player=n=>({n,f:0,x:2.5*C,z:11*C,yaw:0,fl:1,down:0,dead:0});
 function lobby(){const t="खिलाड़ी:\n"+Object.values(P).map(p=>p.n).join("\n");$("lobby").textContent="रूम "+$("code").value+"\n"+t;send({t:"l",x:$("lobby").textContent,P});LB.set()}
-function hostGone(){stopTimers();window.speechSynthesis?.cancel();closePad();const was=playing;playing=false;if(!was||over)return;over=true;release0();document.exitPointerLock?.();for(const i of["hud","skip","sub"]){const e=$(i);if(e)e.style.display="none"}const m=$("menu");m.style.display="flex";m.innerHTML=`<h1>होस्ट गेम छोड़ गया।</h1><button onclick="location.reload()">फिर से खेलें</button>`}
+function hostGone(){stopTimers();try{Object.values(vcCalls).forEach(c=>c.close?.());peer?.destroy()}catch(e){}window.speechSynthesis?.cancel();closePad();const was=playing;playing=false;if(!was||over)return;over=true;release0();document.exitPointerLock?.();for(const i of["hud","skip","sub"]){const e=$(i);if(e)e.style.display="none"}const m=$("menu");m.style.display="flex";m.innerHTML=`<h1>होस्ट गेम छोड़ गया।</h1><button onclick="location.reload()">फिर से खेलें</button>`}
 function net(create){if(!window.Peer)return say2("मल्टीप्लेयर लाइब्रेरी लोड नहीं हुई।");const code=create?""+(1000+R()*9000|0):$("code").value;if(!/^\d{4}$/.test(code))return say2("4 अंकों का कोड डालें।");
 $("code").value=code;say2("जुड़ रहे हैं…");host=create;peer=create?new Peer("rkhaveli-"+code):new Peer();
 peer.on("error",e=>say2("कनेक्शन नहीं हुआ ("+e.type+")। कोड जाँचें।"));
@@ -526,19 +536,19 @@ peer.on("disconnected",()=>{const q=peer;setTimeout(()=>{if(q&&q===peer&&!q.dest
 peer.on("call",c=>{c.answer(vcOut());vcWire(c);vcBar.style.display="flex"});
 peer.on("open",id=>{if(create){me=id;P={[me]:player(nick)};lobby()}else{me=id;const c=peer.connect("rkhaveli-"+code,{metadata:nick});conns=[c];c.on("data",onData);c.on("close",()=>{say2("होस्ट चला गया।");say("होस्ट गेम छोड़ गया।");hostGone()})}});
 peer.on("connection",c=>{c.on("open",()=>{if(playing||Object.keys(P).length>=(mode=="duo"?2:3)){c.close();return}conns.push(c);P[c.peer]=player(c.metadata);lobby()});
-c.on("data",d=>{if(!d)return;if(d.t=="p"){const p=P[c.peer];if(p&&!p.down&&!p.dead&&d.n2==(p.n2||0))Object.assign(p,d.v)}if(d.t=="e"&&d.e)apply(c.peer,d.e);if(d.t=="c"){say(d.m);send(d)}});
+c.on("data",d=>{if(!d)return;if(d.t=="p"){const p=P[c.peer];if(p&&!p.down&&!p.dead&&d.n2==(p.n2||0))Object.assign(p,d.v)}if(d.t=="e"&&d.e)apply(c.peer,d.e);if(d.t=="c"){say(d.m);send(d)}if(d.t=="ready"){readyS.add(c.peer);gateCheck()}if(d.t=="call"){ring(d);send(d)}});
 c.on("close",()=>{drop(c.peer);delete P[c.peer];try{vcCalls[c.peer]?.close()}catch(e){}delete vcCalls[c.peer];conns=conns.filter(x=>x!=c);if(others[c.peer]){scene.remove(others[c.peer].g,others[c.peer].l);delete others[c.peer]}if(!playing)lobby()})})}
 let seenN=0;
 const normS=s=>{for(const k of["box","moved","hits","got","hand","contOpen","doorOpen","br","th","pos","sp"])s[k]||={};s.cracks||=[];s.traps||={};s.traps.cd||={};s.traps.n||=0;return s};
-function onData(d){if(!d||typeof d!="object")return;if(d.t=="l"){$("lobby").textContent=d.x;P=d.P;LB.set()}if(d.t=="c")say(d.m);if(d.t=="go"&&d.S&&!playing){S=normS(d.S);P=d.P;mode=d.mode;begin()}if(d.t=="s"&&S&&d.S){const mine=P[me];S=normS(d.S);P=d.P||P;G=d.G||G;const p=P[me];if(p&&mine&&!p.down&&!p.dead&&p.n2==mine.n2)for(const k of["y","f","x","z","yaw","fl","hid","cr","sp"])p[k]=mine[k]}}
+function onData(d){if(!d||typeof d!="object")return;if(d.t=="l"){$("lobby").textContent=d.x;P=d.P;LB.set()}if(d.t=="c")say(d.m);if(d.t=="goNow")goNow();if(d.t=="call")ring(d);if(d.t=="go"&&d.S&&!playing){S=normS(d.S);P=d.P;mode=d.mode;begin()}if(d.t=="s"&&S&&d.S){const mine=P[me];S=normS(d.S);P=d.P||P;G=d.G||G;const p=P[me];if(p&&mine&&!p.down&&!p.dead&&p.n2==mine.n2)for(const k of["y","f","x","z","yaw","fl","hid","cr","sp"])p[k]=mine[k]}}
 const say2=t=>$("lobby").textContent=t;
 /* ---------- GAME FLOW ---------- */
 const ropes=new T.Group();
-function begin(){document.getElementById("lang").style.display="none";L.tied=mode=="duo"?0:10;L.pitch=mode=="duo"?0:-.5;G={f:1,x:18,z:12,st:"patrol",path:[],t:0,grace:15};build();BOXES=null;rigWires();startLoops();playing=true;setTimeout(startIntro,0);if(mode=="solo")setTimeout(setupDay,0);$("menu").style.display="none";$("hud").style.display="block";$("map").style.display="block";mapOn=1;if(mode=="solo")$("chat").style.display="none";say("स्टोर रूम से फ्यूज़ ढूँढो। आवाज़ मत करना।")}
+function begin(){document.getElementById("lang").style.display="none";L.tied=mode=="duo"?0:10;L.pitch=mode=="duo"?0:-.5;G={f:1,x:18,z:12,st:"patrol",path:[],t:0,grace:15};build();BOXES=null;rigWires();startLoops();playing=true;setTimeout(gateStart,0);if(mode=="solo")setTimeout(setupDay,0);$("menu").style.display="none";$("hud").style.display="block";$("map").style.display="block";mapOn=1;if(mode=="solo")$("chat").style.display="none";say("स्टोर रूम से फ्यूज़ ढूँढो। आवाज़ मत करना।")}
 document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{audio();nick=coNick();if(peer)peer.destroy();conns=[];for(const k in vcCalls)delete vcCalls[k];const m=b.dataset.m;
 if(m=="solo"){mode="solo";host=true;me="solo";P={solo:player(nick)};S=newState();begin()}else{mode=m;net(m!="join")}});
-$("start").onclick=()=>{S=newState();send({t:"go",S,P,mode});begin()};
-["बचाओ!","चाबी मिली!","भागो!","छुपो!"].forEach(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{const m={t:"c",m:nick+": "+t};host?emit(m):send(m)};$("chat").append(b)});
+$("start").onclick=()=>{readyS.clear();S=newState();send({t:"go",S,P,mode});begin()};
+[].forEach(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{const m={t:"c",m:nick+": "+t};host?emit(m):send(m)};$("chat").append(b)});
 $("play").onclick=()=>{$("s1").hidden=true;$("s2").hidden=false;try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch(e){}};
 $("l1").onclick=()=>{$("s2").hidden=true;$("s3").hidden=false};
 /* ---------- INTERACTION ---------- */
@@ -1145,7 +1155,7 @@ const[no,head,info]=task();
 {const t=tg?tg[0]:"",w=["बाहर निकलो","छुपो","दरवाज़ा खोलो","खोलो","बंद करो","उठाओ","तोड़ो","चालू करो","लगाओ"].find(x=>t.includes(x)),n=t.includes("दरवाज़ा बंद")?"बंद करो":w||"इस्तेमाल",b=$("bi");if(b._k!==n){b._k=n;b.textContent=n}b.style.opacity=tg?1:.45;const q=$("b2"),x=!L.hid&&tg?.alt;q.style.display=x?"block":"none";if(x&&q._k!==x[0]){q._k=x[0];q.textContent=x[0]}}
  $("tip").textContent=tg?tg[0]:L.held?"फेंको दबाकर ध्यान भटकाओ":"";
 if(m.down)$("tip").textContent="पकड़े गए: "+Math.ceil(m.down)+"s";else if(m.dead)$("tip").textContent="आप बाहर हो गए, अब देखिए";else if(tg&&hold)$("tip").textContent=tg[0]+" "+(hold/tg[2]*100|0)+"%";
-loop.hint=head+" — "+info;if(capId()&&!cine){const t=capId()==me?CAPTIVE:RESCUER;$("tip").textContent=$("tip").textContent||t;if(s-(loop.cm||0)>7){loop.cm=s;say(t)}}{const t=(mode=="solo"?"दिन "+S.day+"/4 · ":"")+"टास्क "+(no+1)+"/12 · ✔ "+no+"/12",k=t+head+info;if(k!=loop.o){loop.o=k;const o=$("obj");o.textContent="";for(const[tag,x]of[["u",t],["b",head],["span",info]]){const e=document.createElement(tag);e.textContent=x;o.append(e)}}}
+const rc=capId(),rq=rc&&rc!=me?P[rc]:null,H2=rq?coT("🚨 अपने दोस्तों को जाकर बचाओ!","🚨 Go and rescue your friends!"):head,I2=rq?rq.n+" · "+room(rq.f,rq.x/C,rq.z/C)+coT(" · मंज़िल "," · Floor ")+rq.f:info;loop.hint=H2+" — "+I2;if(capId()&&!cine){const t=capId()==me?CAPTIVE:RESCUER;$("tip").textContent=$("tip").textContent||t;if(s-(loop.cm||0)>7){loop.cm=s;say(t)}}{const t=(mode=="solo"?"दिन "+S.day+"/4 · ":"")+"टास्क "+(no+1)+"/12 · ✔ "+no+"/12",k=t+H2+I2;if(k!=loop.o){loop.o=k;const o=$("obj");o.textContent="";for(const[tag,x]of[["u",t],["b",H2],["span",I2]]){const e=document.createElement(tag);e.textContent=x;o.append(e)}}}
 
 if(mapOn&&(mapT+=dt)>.2){mapT=0;drawMap()}
 draw3(m,dt)}
@@ -1236,7 +1246,7 @@ const coBegin=begin;begin=function(){L.hid=null;lp=null;LB.on=false;coPlaced=fal
 let coPlaced=false,coKid=30;
 {const b=document.getElementById("start"),old=b.onclick;b.onclick=e=>{const ids=Object.keys(P);if(mode=="duo"&&ids[1])Object.assign(P[ids[1]],{tied:1,f:1,x:27,z:18});old.call(b,e)}}
 const coRes=coEl("button","rescue",document.getElementById("hud"));let coWho=null;coRes.onclick=()=>coWho&&act({k:"free",id:coWho});
-function coTick(dt){if(!S||!P[me]||mode=="solo")return;const m=P[me];
+function coTick(dt){if(!S||!P[me]||mode=="solo"||window.gated)return;const m=P[me];
 if(m.tied){if(!coPlaced){coPlaced=true;L.f=1;L.x=27;L.z=18;say(coT("आप ऊपर कुर्सी से बँधे हैं! दोस्त को बुलाओ।","You're tied to a chair upstairs! Call your friend."))}L.tied=0;L.stage=""}
 coWho=Object.keys(P).find(i=>i!=me&&P[i].tied&&!m.tied&&!m.down&&P[i].f==L.f&&Math.hypot(P[i].x-L.x,P[i].z-L.z)<2.4)||null;coRes.style.display=coWho?"block":"none";coRes.textContent=coT("दोस्त की रस्सी खोलो","Untie your friend");
 if(!host)return;const all=Object.values(P);all.forEach(p=>p.hold>0&&(p.hold-=dt));
