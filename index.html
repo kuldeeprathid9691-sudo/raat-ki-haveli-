@@ -438,7 +438,7 @@ function los(a,b){for(const k in DOORS){const d=DOORS[k];if(d.f==a.f&&shut(k)&&(
 /* ---------- HOST: ghost AI, events ---------- */
 function noiseAt(p){if(G.lure>0||!hears(p))return;if(G.st!="chase"){G.st="investigate";G.goal={f:p.f,x:p.x,z:p.z};G.path=[]}}
 function catchP(p){catch0(p);if(mode=="solo")return;const o=Object.values(P).find(q=>q!==p&&!q.down&&!q.dead);}
-function catch0(p){if(mode!="solo")for(const q of Object.values(P))q.tied=0;if(mode=="solo"){L.gx=G.x;L.gz=G.z;p.caught=1}else{drop(Object.keys(P).find(i=>P[i]==p));p.down=60;p.f=0;p.x=15*C;p.z=7*C;p.n2=(p.n2||0)+1;emit({t:"c",m:p.n+" पकड़ा गया! स्टोर रूम में बचाओ!"})}G.grace=5;G.goal=null;G.st="patrol";G.f=1;G.x=9*C;G.z=6*C;G.path=[]}
+function catch0(p){if(mode=="solo"){L.gx=G.x;L.gz=G.z;p.caught=1}else{drop(Object.keys(P).find(i=>P[i]==p));p.down=60;p.f=0;p.x=15*C;p.z=7*C;p.n2=(p.n2||0)+1;emit({t:"c",m:p.n+" पकड़ा गया! स्टोर रूम में बचाओ!"})}G.grace=mode=="solo"?5:8;G.goal=null;G.st="patrol";G.path=[];if(mode=="solo"){G.f=1;G.x=9*C;G.z=6*C}else{G.lure=8;G.goal={f:1,x:9*C,z:6*C}}}
 function clear(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.4);for(let i=1;i<n;i++)if(solid(a.f,a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return false;return los(a,b)}
 function sameRoom(a,b){return a.f==b.f&&room(a.f,a.x/C,a.z/C)===room(b.f,b.x/C,b.z/C)}
 function alarm(p){if(G.lure>0)return;if(G.st!="chase")G.st="investigate";G.rush=9;G.hunt=null;G.goal={f:p.f,x:p.x,z:p.z};G.path=[]}
@@ -446,8 +446,15 @@ function chaseK(a){const d=Math.min(99,...a.filter(p=>p.f==G.f).map(p=>Math.hypo
 const ROOMPTS=[2,8,15].flatMap(x=>[2,7,11].map(z=>[x==15&&z==11?14:x,z])),shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const BAG=[[],[],[]];
 function patrolQueue(){const q=[];for(let i=1;i<=3;i++){const f=(G.f+i)%3;for(let n=0;n<3;n++){if(!BAG[f].length)BAG[f]=shuffle(ROOMPTS.filter(([x,z])=>MAP[f][z]?.[x]!="#"));const[x,z]=BAG[f].pop();q.push({f,x:x*C,z:z*C})}}if(MAP[0][6]?.[15]!="#"&&R()<.6)q.splice(1,0,{f:0,x:15*C,z:6*C});return q}
-function trapTick(){const T2=S.traps||={},now=performance.now();T2.cd||={};T2.n||=0;for(const p of Object.values(P)){if(p.down||p.dead||p.hid){p.tw=0;continue}const k=Object.keys(DOORS).find(k=>{const d=DOORS[k];return d.f==p.f&&Math.abs(p.x-d.x)<.6&&Math.abs(p.z-d.z)<1.4})||0;if(k&&k!==p.tw&&!p.cr&&!(G.grace>0)&&!(T2.cd[k]>now)){T2.cd[k]=now+20000;T2.n++;alarm(p);emit({t:"c",m:"छन-छन! पायल-तार... झुककर निकलो। / Trip-wire! Crouch at doors."})}p.tw=k}}
-function ai(dt){if(!S||!P||!G||window.gated)return;trapTick();ai0(dt)}
+function trapTick(){const T2=S.traps||={},now=performance.now();T2.cd||={};T2.n||=0;for(const p of Object.values(P)){if(p.down||p.dead||p.hid||p.tied||p.witch){p.tw=0;continue}const k=Object.keys(DOORS).find(k=>{const d=DOORS[k];return d.f==p.f&&Math.abs(p.x-d.x)<.6&&Math.abs(p.z-d.z)<1.4})||0;if(k&&k!==p.tw&&!p.cr&&!(G.grace>0)&&!(T2.cd[k]>now)){T2.cd[k]=now+20000;T2.n++;alarm(p);emit({t:"c",m:"छन-छन! पायल-तार... झुककर निकलो। / Trip-wire! Crouch at doors."})}p.tw=k}}
+function ai(dt){if(!S||!P||!G||window.gated)return;trapTick();if(S.w&&P[S.w])return witchTick(dt);if(S.w){delete S.w;delete G.y;G.path=[];G.goal=null;G.st="patrol"}ai0(dt)}
+function witchTick(dt){const w=P[S.w],hum=Object.values(P).filter(p=>p!==w),al=hum.filter(p=>!p.down&&!p.dead&&!p.tied);
+Object.assign(G,{x:w.x,z:w.z,f:w.f,y:w.y??w.f*H,ry:w.yaw+Math.PI,bo:0,grace:Math.max(0,(G.grace||0)-dt),stun:Math.max(0,(G.stun||0)-dt),path:[]});delete G.climb;
+G.st=al.some(p=>!p.hid&&p.f==w.f&&sameRoom(w,p)&&clear(w,p))?"chase":"patrol";
+for(const p of al){const n=Object.keys(S.pb||{}).length;if(p._x!=null&&Math.hypot(p.x-p._x,p.z-p._z)>.02&&!p.hid)potStep(p);p._x=p.x;p._z=p.z;if(Object.keys(S.pb||{}).length>n)emit({t:"c",m:"🏺 मटका फूटा: "+room(p.f,p.x/C,p.z/C)+" · मंज़िल "+p.f});
+if(!G.grace&&!G.stun&&!p.hid&&p.f==w.f&&Math.hypot(p.x-w.x,p.z-w.z)<1.5&&clear(w,p))catchP(p)}
+for(const p of hum)if(p.down&&!p.dead&&(p.down-=dt)<=0){p.down=0;p.dead=1}
+if(!S.end&&(hum.some(p=>p.dead)||hum.every(p=>p.down||p.tied)&&hum.some(p=>p.down)))dayRule(Object.values(P))}
 function ai0(dt){G.bc=Math.max(0,(G.bc||0)-dt);G.lure=Math.max(0,(G.lure||0)-dt);G.bo=Math.max(0,(G.bo||0)-dt);G.bkc=Math.max(0,(G.bkc||0)-dt);if(G.stun>0){G.stun-=dt;G.drag=G.hunt=null;return}const alive=Object.values(P).filter(p=>!p.down&&!p.dead&&!p.tied);
  if(G.climb){const c=G.climb;if(Math.abs(G.x-c.sx)>.5){delete G.climb;delete G.y}else{G.hunt=G.drag=null;const end=c.up?c.z1:c.z0,dir=Math.sign(end-G.z),v=(G.st=="chase"?DF().c*.8:DF().p*1.4)*dt;G.z+=dir*Math.min(v,Math.abs(end-G.z));G.ry=dir>0?0:Math.PI;const k=Math.max(0,Math.min(1,(G.z-c.z0)/(c.z1-c.z0)));G.y=(c.lo+k)*H;G.f=k<.5?c.lo:c.lo+1;
 if(Math.abs(end-G.z)<.05){G.f=c.lo+(c.up?1:0);G.path=[];delete G.climb;delete G.y}
@@ -464,7 +471,7 @@ if(seen){if(G.st!="chase")G.path=[];G.st="chase";G.goal={f:seen.f,x:seen.x,z:see
 if(!G.bkc&&!(G.lure>0)&&!(G.grace>0)&&alive.some(p=>!p.hid&&p.f==G.f&&(sameRoom(G,p)||G.st=="chase"&&Math.hypot(p.x-G.x,p.z-G.z)<7)&&los(G,p))){G.bo=3.5;G.bkc=14}
 const rm=G.f+room(G.f,G.x/C,G.z/C);if(rm!==G.rm){G.rm=rm;G.dw=0;(G.hist||=[]).push(rm);if(G.hist.length>5)G.hist.shift()}
  if(!seen&&(G.dw=(G.dw||0)+dt)>14){G.dw=0;G.goal=null;G.st="patrol";G.path=[];G.lure=6}
- alive.forEach(p=>{const mv=p._x!=null&&Math.hypot(p.x-p._x,p.z-p._z)>.02;p._x=p.x;p._z=p.z;if(mv&&!p.hid)potStep(p);if(p.hid||!mv||G.lure>0)return;if(p.sp)rush(p);else if(!p.cr&&hears(p,3.5)&&sameRoom(G,p)&&los(G,p))noiseAt(p)});
+ alive.forEach(p=>{const mv=p._x!=null&&Math.hypot(p.x-p._x,p.z-p._z)>.02;p._x=p.x;p._z=p.z;if(mv&&!p.hid)potStep(p);if(p.hid||!mv||G.lure>0)return;if(p.sp){if(sameRoom(G,p)||Math.hypot(p.x-G.x,p.z-G.z)<6)rush(p)}else if(!p.cr&&hears(p,3.5)&&sameRoom(G,p)&&los(G,p))noiseAt(p)});
 if(G.st=="patrol"&&G.goal&&(G.wt=(G.wt||0)+dt)>(G.goal.f==G.f?30:60))G.goal=null;
 if(!G.goal){if(!G.sq?.length)G.sq=patrolQueue();G.goal=G.sq.shift();G.wt=0;G.wd=18;G.path=[]}
 const up=G.goal.f>G.f,lo=up?G.f:G.f-1,{x:sx,a:z0,b:z1}=SHAFT[lo]||SHAFT[0],tgt=G.goal.f==G.f?G.goal:{x:sx,z:up?z0:z1};
@@ -475,8 +482,9 @@ if(G.look>0&&G.st=="patrol"){G.look-=dt;G.ry=(G.ry||0)+Math.cos(G.look*3.5)*dt*3
 if(Math.hypot(tgt.x-G.x,tgt.z-G.z)<(G.goal.f!=G.f?.15:.6)||(!G.path.length&&d<.2)||G.goal.f==G.f&&Math.hypot(tgt.x-G.x,tgt.z-G.z)<1.6&&propHit(G.f,tgt.x,tgt.z,.3)){if(G.goal.f!=G.f){G.x=sx;G.z=up?z0:z1;G.climb={up,lo,sx,z0,z1};G.path=[]}else{G.goal=null;G.st="patrol";G.look=1.8}}}
 if(G.grace>0)G.grace-=dt;else for(const p of alive)if(!p.hid&&p.f==G.f&&front(p)&&Math.hypot(p.x-G.x,p.z-G.z)<(G.st=="chase"?2.4:2)&&(sameRoom(G,p)||Math.hypot(p.x-G.x,p.z-G.z)<1.2)&&clear(G,p))catchP(p)
 for(const p of alive.length?Object.values(P):[])if(p.down&&!p.dead&&(p.down-=dt)<=0){p.down=0;p.dead=1}
-const all=Object.values(P);if(!S.end&&(all.some(p=>p.dead)||all.every(p=>p.down)))dayRule(all)}
-function apply(id,e){const p=P[id];if(!p||p.dead)return;
+const all=Object.values(P);if(!S.end&&(all.some(p=>p.dead)||all.every(p=>p.down||p.tied)&&all.some(p=>p.down)))dayRule(all)}
+function apply(id,e){const p=P[id];if(!p||p.dead||p.tied||p.witch&&e.k!="door"&&e.k!="pull")return;
+ if(e.k=="pull"){const q=P[e.id];if(p.witch&&q?.hid&&!q.down&&q.f==p.f&&!(G.grace>0)&&!(G.stun>0)&&Math.hypot(q.x-p.x,q.z-p.z)<3){catchP(q);q.hid=0}return}
  if(e.k=="snap"){if(G.bo>0&&G.bo<2.9&&p.f==G.f&&!p.down&&!p.hid){G.bo=0;catchP(p)}return}
  if(e.k=="hide"){if(S.sp&&e.i>=0)S.sp[e.i]=0;
 if(!(!p.down&&G.st=="chase"&&G.f==p.f&&Math.hypot(p.x-G.x,p.z-G.z)<=2&&los(G,p))){if(G.st=="chase"&&G.goal&&G.goal.f==p.f&&Math.hypot(G.goal.x-p.x,G.goal.z-p.z)<2){G.st="patrol";G.goal=null;G.path=[]}}
@@ -511,7 +519,7 @@ if(e.k=="ritual"){if(e.ok){S.ritual=1;emit({t:"c",m:"⚡ आख़िरी म�
  if(e.k=="gate"&&ready()){S.G=1;S.end="win"}}
 const ready=()=>S.power&&S.ritual&&["master","cutter","amulet","lamp","gangajal","sindoor","doll"].every(k=>S.got[k]);
 /* ---------- NETWORK (host is authoritative) ---------- */
-const send=(m)=>conns.forEach(c=>{try{c.open&&c.send(m)}catch(e){}});
+const send=(m)=>conns.forEach(c=>{try{c.open&&!(m.t=="s"&&c.dataChannel?.bufferedAmount>65536)&&c.send(m)}catch(e){}});
 /* ---------- MULTIPLAYER START GATE + CALL FRIEND ---------- */
 const readyS=new Set;let gateEl=null,selfReady=false,callAt=0,gateT=0;
 function gateStart(){if(mode=="solo")return startIntro();window.gated=true;selfReady=true;gateEl=document.createElement("div");gateEl.id="loadingOverlay";gateEl.textContent=coT("दोस्तों का इंतज़ार...","Waiting for friends...");gateEl.style.cssText="position:fixed;inset:0;z-index:60;background:#050102;color:#f1d9c0;display:flex;align-items:center;justify-content:center;font-size:20px";document.body.append(gateEl);
@@ -522,12 +530,13 @@ function ring(d){if(d.from==me||!playing)return;say(d.m);navigator.vibrate?.([20
 function callFriend(){if(!playing||mode=="solo"||!(P[me]?.tied||P[me]?.down)||performance.now()<callAt)return;callAt=performance.now()+3000;const d={t:"call",from:me,m:"📞 "+nick+coT(" मदद माँग रहा है! जल्दी बचाओ!"," needs help! Come quickly!")};send(d);say(coT("📞 कॉल भेज दी","📞 Call sent"))}
 {const b=document.createElement("button");b.id="callBtn";b.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:64px;z-index:4;display:none;pointer-events:auto;padding:8px 14px;border-radius:20px;border:2px solid #ffd36b;color:#fff";b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();callFriend()};$("hud").append(b);addEventListener("keydown",e=>{if(e.code=="KeyH"&&!e.repeat&&e.target.tagName!="INPUT")callFriend()});
 let was=[];every(()=>{const hurt2=playing&&mode!="solo"?Object.keys(P).filter(i=>P[i].tied||P[i].down):[];if(was.some(i=>P[i]&&!P[i].dead&&!hurt2.includes(i))){[523,659,784].forEach((h,k)=>later(()=>tone(h,.18,.12,"sine"),k*130));say(coT("✔ दोस्त छूट गया","✔ Friend rescued"))}was=hurt2;const m=P[me],on=playing&&mode!="solo"&&m&&!m.dead&&(m.tied||m.down);b.style.display=on?"block":"none";if(!on)return;const hurt=m.tied||m.down;b.textContent=coT("📞 कॉल करो","📞 Call friend");b.style.background=hurt?"#b3121a":"#200a";b.style.boxShadow=hurt?"0 0 18px #ff2a2a":"none"},400)}
-function dayRule(all){if(!S.mode4||S.day>=4){S.end="lose";return}S.day++;(S.traps||={}).cd={};for(const p of all){p.dead=p.down=p.tied=p.pull=0;p.hid=null;p.n2=(p.n2||0)+1;p.f=0;p.x=2.5*C;p.z=11*C}G={f:1,x:27,z:18,st:"patrol",path:[],t:0,grace:20};emit({t:"c",m:"दिन "+S.day+"/4 / Day "+S.day+"/4"})}
+function dayRule(all){if(!S.mode4||S.day>=4){S.end="lose";return}S.day++;(S.traps||={}).cd={};for(const p of all){p.dead=p.down=p.tied=p.pull=0;p.hid=null;p.n2=(p.n2||0)+1;p.f=0;p.x=2.5*C;p.z=11*C;if(p.witch){p.f=1;p.x=27;p.z=18}}S.kid=null;G={f:1,x:27,z:18,st:"patrol",path:[],t:0,grace:20};emit({t:"c",m:"दिन "+S.day+"/4 / Day "+S.day+"/4"})}
 function rigWires(){if(rigWires.done)return;rigWires.done=1;const m=new T.MeshBasicMaterial({color:0x8a6a2a});for(const d of Object.values(DOORS)){const w=new T.Mesh(new T.BoxGeometry(.03,.03,2.6),m);w.position.set(d.x,.16,d.z);floors[d.f].add(w)}}
 /* jingle for everyone, and a silent breath behind you */
 {const edge=document.createElement("div");edge.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 90px 30px #7a0000;opacity:0;transition:opacity .8s";document.body.append(edge);let seen=0,next=0;
-every(()=>{if(!playing||over||cine){edge.style.opacity=0;return}const n=S.traps?.n||0;if(n>seen)[0,90,180].forEach(t=>later(()=>tone(1900+t*4,.09,.07,"triangle"),t));seen=n;const t=performance.now();if(!next)next=t+45000;if(t>next){next=t+40000+Math.random()*40000;const me2=P[me];if(me2&&!me2.down&&(G.f!=L.f||Math.hypot(G.x-L.x,G.z-L.z)>12)){noise(1.6,420,.14,"lowpass");edge.style.opacity=1;later(()=>edge.style.opacity=0,1600)}}},300)}
+every(()=>{if(!playing||over||cine){edge.style.opacity=0;return}const n=S.traps?.n||0;if(n>seen)[0,90,180].forEach(t=>later(()=>tone(1900+t*4,.09,.07,"triangle"),t));seen=n;const t=performance.now();if(!next)next=t+45000;if(t>next){next=t+40000+Math.random()*40000;const me2=P[me];if(me2&&!me2.down&&!me2.witch&&(G.f!=L.f||Math.hypot(G.x-L.x,G.z-L.z)>12)){noise(1.6,420,.14,"lowpass");edge.style.opacity=1;later(()=>edge.style.opacity=0,1600)}}},300)}
 function emit(m){say(m.m);send(m)}
+every(()=>{if(!document.hidden||!host||mode=="solo"||!playing||!S||S.end||window.gated||cine)return;const n=performance.now();let t=Math.min(1,(n-(act.bg||n-100))/1000);act.bg=n;for(;t>0;t-=.05)ai(Math.min(t,.05));send({t:"s",S,P,G})},100);
 function act(e){host?apply(me,e):send({t:"e",e})}
 addEventListener("pointerdown",e=>{if(playing&&loop.dim&&G.bo>0&&G.bo<2.9&&e.target.closest("#hud button,#joy,canvas:not(#map)"))act({k:"snap"})},true);
 const player=n=>({n,f:0,x:2.5*C,z:11*C,yaw:0,fl:1,down:0,dead:0});
@@ -538,26 +547,26 @@ $("code").value=code;say2("जुड़ रहे हैं…");host=create;pee
 peer.on("error",e=>say2("कनेक्शन नहीं हुआ ("+e.type+")। कोड जाँचें।"));
 peer.on("disconnected",()=>{const q=peer;setTimeout(()=>{if(q&&q===peer&&!q.destroyed&&q.disconnected)q.reconnect()},2000)});
 peer.on("call",c=>{c.answer(vcOut());vcWire(c);vcBar.style.display="flex"});
-peer.on("open",id=>{if(create){me=id;P={[me]:player(nick)};lobby()}else{me=id;const c=peer.connect("rkhaveli-"+code,{metadata:nick});conns=[c];c.on("data",onData);c.on("close",()=>{say2("होस्ट चला गया।");say("होस्ट गेम छोड़ गया।");hostGone()})}});
+peer.on("open",id=>{if(create){me=id;P={[me]:player(nick)};lobby()}else{me=id;const c=peer.connect("rkhaveli-"+code,{metadata:nick,reliable:true});conns=[c];c.on("data",onData);c.on("close",()=>{say2("होस्ट चला गया।");say("होस्ट गेम छोड़ गया।");hostGone()})}});
 peer.on("connection",c=>{c.on("open",()=>{if(playing||Object.keys(P).length>=(mode=="duo"?2:3)){c.close();return}conns.push(c);P[c.peer]=player(c.metadata);lobby()});
 c.on("data",d=>{if(!d)return;if(d.t=="p"){const p=P[c.peer];if(p&&!p.down&&!p.dead&&d.n2==(p.n2||0))Object.assign(p,d.v)}if(d.t=="e"&&d.e)apply(c.peer,d.e);if(d.t=="c"){say(d.m);send(d)}if(d.t=="ready"){readyS.add(c.peer);gateCheck()}if(d.t=="call"){ring(d);send(d)}});
 c.on("close",()=>{drop(c.peer);delete P[c.peer];try{vcCalls[c.peer]?.close()}catch(e){}delete vcCalls[c.peer];conns=conns.filter(x=>x!=c);if(others[c.peer]){scene.remove(others[c.peer].g,others[c.peer].l);delete others[c.peer]}if(!playing)lobby()})})}
 let seenN=0;
 const normS=s=>{for(const k of["box","moved","hits","got","hand","contOpen","doorOpen","br","th","pos","sp"])s[k]||={};s.cracks||=[];s.traps||={};s.traps.cd||={};s.traps.n||=0;s.mode4=1;s.day||=1;return s};
-function onData(d){if(!d||typeof d!="object")return;if(d.t=="l"){$("lobby").textContent=d.x;P=d.P;LB.set()}if(d.t=="c")say(d.m);if(d.t=="goNow")goNow();if(d.t=="call")ring(d);if(d.t=="go"&&d.S&&!playing){S=normS(d.S);P=d.P;mode=d.mode;begin()}if(d.t=="s"&&S&&d.S){const mine=P[me];S=normS(d.S);P=d.P||P;G=d.G||G;const p=P[me];if(p&&mine&&!p.down&&!p.dead&&p.n2==mine.n2)for(const k of["y","f","x","z","yaw","fl","hid","cr","sp"])p[k]=mine[k]}}
+function onData(d){if(!d||typeof d!="object")return;if(d.t=="l"){$("lobby").textContent=d.x;P=d.P;LB.set()}if(d.t=="c")say(d.m);if(d.t=="goNow")goNow();if(d.t=="skip")endIntro();if(d.t=="call")ring(d);if(d.t=="go"&&d.S&&!playing){S=normS(d.S);P=d.P;mode=d.mode;begin()}if(d.t=="s"&&S&&d.S){const mine=P[me];S=normS(d.S);P=d.P||P;G=d.G||G;const p=P[me];if(p&&mine&&!p.down&&!p.dead&&p.n2==mine.n2)for(const k of["y","f","x","z","yaw","fl","hid","cr","sp"])p[k]=mine[k]}}
 const say2=t=>$("lobby").textContent=t;
 /* ---------- GAME FLOW ---------- */
 const ropes=new T.Group();
-function begin(){document.getElementById("lang").style.display="none";L.tied=mode=="duo"?0:10;L.pitch=mode=="duo"?0:-.5;G={f:1,x:18,z:12,st:"patrol",path:[],t:0,grace:15};build();BOXES=null;rigWires();startLoops();playing=true;setTimeout(gateStart,0);if(mode=="solo")setTimeout(setupDay,0);$("menu").style.display="none";$("hud").style.display="block";$("map").style.display="block";mapOn=1;if(mode=="solo")$("chat").style.display="none";say("स्टोर रूम से फ्यूज़ ढूँढो। आवाज़ मत करना।")}
+function begin(){document.getElementById("lang").style.display="none";L.tied=mode=="duo"||S.w==me?0:10;if(S.w==me){L.f=1;L.x=27;L.z=18}L.pitch=mode=="duo"?0:-.5;G={f:1,x:18,z:12,st:"patrol",path:[],t:0,grace:15};build();BOXES=null;rigWires();startLoops();playing=true;setTimeout(gateStart,0);if(mode=="solo")setTimeout(setupDay,0);$("menu").style.display="none";$("hud").style.display="block";$("map").style.display="block";mapOn=1;if(mode=="solo")$("chat").style.display="none";say("स्टोर रूम से फ्यूज़ ढूँढो। आवाज़ मत करना।")}
 document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{audio();nick=coNick();if(peer)peer.destroy();conns=[];for(const k in vcCalls)delete vcCalls[k];const m=b.dataset.m;
 if(m=="solo"){mode="solo";host=true;me="solo";P={solo:player(nick)};S=newState();begin()}else{mode=m;net(m!="join")}});
-$("start").onclick=()=>{readyS.clear();S=newState();S.mode4=1;window.rescue=0;send({t:"go",S,P,mode});begin()};
+$("start").onclick=()=>{readyS.clear();S=newState();S.mode4=1;window.rescue=0;{const w=Object.keys(P)[2];if(window.witch&&w){S.w=w;Object.assign(P[w],{witch:1,f:1,x:27,z:18})}window.witch=0}send({t:"go",S,P,mode});begin()};
 [].forEach(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{const m={t:"c",m:nick+": "+t};host?emit(m):send(m)};$("chat").append(b)});
 $("play").onclick=()=>{$("s1").hidden=true;$("s2").hidden=false;try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch(e){}};
 $("l1").onclick=()=>{$("s2").hidden=true;$("s3").hidden=false};
 /* ---------- INTERACTION ---------- */
 const face=(x,z)=>{const dx=x*C-L.x,dz=z*C-L.z,n=Math.hypot(dx,dz);return n<.5||(-Math.sin(L.yaw)*dx-Math.cos(L.yaw)*dz)/n>.6};
-function target(){if(!S||!P[me])return null;const t=target0();if(L.hid)return t;
+function target(){if(!S||!P[me]||P[me].tied)return null;if(P[me].witch){const h=Object.keys(P).find(i=>i!=me&&P[i].hid&&!P[i].down&&P[i].f==L.f&&Math.hypot(P[i].x-L.x,P[i].z-L.z)<2.5);if(h)return["अलमारी से खींचो",()=>act({k:"pull",id:h})];const d=target0();return d&&d[0].includes("दरवाज़ा")?d:null}const t=target0();if(L.hid)return t;
 const i=CONT.findIndex((c,i)=>S.contOpen[i]&&L.f==c[0]&&Math.hypot(L.x-c[1]*C,L.z-c[2]*C)<2.4&&face(c[1],c[2]));
 if(i<0)return t;const x=[["दराज","अलमारी","संदूक"][CONT[i][3]]+" बंद करो",()=>{act({k:"cont",i});SFX.creak()}];
 if(!t)return x;if(!t.alt)t.alt=x;return t}
@@ -567,7 +576,8 @@ if(L.hid)return["बाहर निकलो (Exit)",unhide];
 if(S.holy===undefined&&task()[0]>4&&near(...S.hp,2.5))return["पवित्र गंगाजल उठाओ",()=>{act({k:"hget"});SFX.chime();say("पवित्र गंगाजल जेब में रख लिया")}];
 for(let i=0;i<2;i++){const b=BELLS[i];if(near(b.f,b.x,b.z,2.4)&&!Object.keys(S.pos).some(k=>!shutIn(k)&&!S.got[k]&&!Object.values(S.hand).includes(k)&&near(...S.pos[k],2.5)))return["घंटी बजाओ",()=>{if(!(b.f?S.A:S.P))say("पहले मंदिर खोलो");else if(G.bc>0)say("घंटी अभी शांत है");else act({k:"bell",i})}]}
 if(!S.R&&h=="rkey"&&near(0,4,11))return["कमरे का ताला खोलो",()=>{act({k:"R"});SFX.creak()}];
-for(const id in P)if(id!=me&&P[id].down&&near(P[id].f,P[id].x/C,P[id].z/C))return["दबाए रखो, बचाओ: "+P[id].n,()=>act({k:"rev",id}),3];
+for(const id in P)if(id!=me&&P[id].tied&&near(P[id].f,P[id].x/C,P[id].z/C,2.4))return["दोस्त की रस्सी खोलो",()=>act({k:"free",id})];
+ for(const id in P)if(id!=me&&P[id].down&&near(P[id].f,P[id].x/C,P[id].z/C))return["दबाए रखो, बचाओ: "+P[id].n,()=>act({k:"rev",id}),3];
 if(h=="doll"&&(near(0,7,1,3.5)||(S.A&&near(1,16,2,3.5))))return["गुड़िया मंदिर पर रखो",()=>{act({k:"use"});SFX.chime();say("छोटी चुड़ैल शांत हो गई...")}];
  if((h=="fuse"||h=="oil")&&near(0,15,5,4.5))return[nm+" जनरेटर में लगाओ",()=>{act({k:"use"});SFX.spark()}];
 if(["cutter","master","amulet","lamp","gangajal","sindoor","doll"].includes(h)&&near(0,7,13,4))return["गेट पर लगाओ: "+nm,()=>{act({k:"use"});SFX.chime()}];
@@ -737,7 +747,7 @@ const KID_LINES=["मेरे साथ खेलोगे?", "अम्मा 
 function giggle(line){if(line!="मेरी गुड़िया वापस दो!")line=deal(KID_LINES);[900,1150,1000,1300,1100].forEach((f,i)=>later(()=>tone(f,.14,.16,"triangle",f*1.25),i*120));if(line){$("dlg").textContent=line;dlgOff(3500);try{const u=new SpeechSynthesisUtterance(line);u.lang="hi-IN";u.pitch=2;u.rate=1.1;speechSynthesis.speak(u)}catch(e){}}}
 function kidSpawn(o){S.kg=(S.kg||0)+1;S.kid={path:[],pt:0,...o,g:S.kg}}
 function kidNear(p){for(const[a,b]of[[4,0],[-4,0],[0,4],[0,-4],[3,0],[0,3]])if(free(p.f,p.x+a,p.z+b))return{f:p.f,x:p.x+a,z:p.z+b};return{f:p.f,x:p.x,z:p.z}}
-function kidAI(dt){const al=Object.values(P).filter(p=>!p.down&&!p.dead&&!p.tied),p0=al[0];if(!p0)return;kcool-=dt;let k=S.kid;
+function kidAI(dt){const al=Object.values(P).filter(p=>!p.witch&&!p.down&&!p.dead&&!p.tied),p0=al[0];if(!p0)return;kcool-=dt;let k=S.kid;
 if(mode=="solo"){if(!S.k5&&task()[0]==5){S.k5=1;kidSpawn({...kidNear(p0),t:7,v:1.6,line:"मेरे साथ खेलोगे?"});k=S.kid}
 else if(!k&&kcool<0&&p0.f==1&&p0.z>28&&p0.x>13&&p0.x<39){kcool=45;kidSpawn({f:1,x:15,z:24,goal:{x:27,z:24},t:3,v:4.5,run:1});k=S.kid}else if(!k&&kcool<0&&!L.tied){kcool=35;kidSpawn({...kidNear(p0),t:4,v:1.2});k=S.kid}}
 else if(!k&&kcool<0){kidSpawn({f:1,x:21,z:33,t:1e9,v:2.3,roam:1});k=S.kid}
@@ -759,7 +769,7 @@ HB.onpointerdown=()=>{if(!playing||!(S.holy>0)||P[me].down||P[me].dead||L.hid)re
 let hb=0,lit=0;
 function powerFx(){if(!S.power)lit=0;else if(!lit){lit=1;SFX.chime();say("⚡ बिजली आ गई! हवेली रोशन हो गई।")}}
 const altar=new T.Group();altar.position.set(PROP_ANCHORS.altar[0]*C,0,PROP_ANCHORS.altar[1]*C);floors[1].add(altar);{const o=new T.Mesh(new T.CylinderGeometry(.35,.5,.6,16),M.brass);o.position.y=.3;altar.add(o)}
-function xtra(dt){powerFx();twinkle();if(G.st=="chase"&&G.f==L.f&&!cine&&Math.hypot(G.x-L.x,G.z-L.z)<6&&(hb-=dt)<0){hb=.4;SFX.beat();SFX.beat()}if((hb-=dt)<0&&L.sp&&!L.hid&&!cine&&G.f==L.f&&Math.hypot(G.x-L.x,G.z-L.z)<DF().hr){hb=.45;SFX.beat();SFX.step()}const open=S.holy===undefined&&task()[0]>4;flask.visible=open&&S.hp[0]==L.f;if(open){flask.position.set(S.hp[1]*C,S.hp[0]*H,S.hp[2]*C);if(hint!=S){hint=S;say("पवित्र गंगाजल प्रकट हुआ: "+(S.hp[0]?"पहली मंज़िल":"ग्राउंड फ्लोर"))}}
+function xtra(dt){powerFx();twinkle();if(G.st=="chase"&&!P[me]?.witch&&G.f==L.f&&!cine&&Math.hypot(G.x-L.x,G.z-L.z)<6&&(hb-=dt)<0){hb=.4;SFX.beat();SFX.beat()}if((hb-=dt)<0&&L.sp&&!L.hid&&!cine&&G.f==L.f&&Math.hypot(G.x-L.x,G.z-L.z)<DF().hr){hb=.45;SFX.beat();SFX.step()}const open=S.holy===undefined&&task()[0]>4;flask.visible=open&&S.hp[0]==L.f;if(open){flask.position.set(S.hp[1]*C,S.hp[0]*H,S.hp[2]*C);if(hint!=S){hint=S;say("पवित्र गंगाजल प्रकट हुआ: "+(S.hp[0]?"पहली मंज़िल":"ग्राउंड फ्लोर"))}}
 const show=S.holy>0&&(S.hb==me||!P[S.hb]);HB.style.display=show?"block":"none";if(show){const t="गंगाजल छिड़को ("+S.holy+")";if(HB._k!=t+LANG){HB._k=t+LANG;HB.textContent=t}}
 const st=G.stun>0?1:0;gold.intensity=st*3;gold.position.set(G.x,G.f*H+1.8,G.z+.5);if(st&&!wasS){SFX.shriek();noise(1.2,5000,.5);say("चुड़ैल 10 सेकंड के लिए जम गई! भागो!")}wasS=st;
 if((G.bn||0)>bn){[130,196,262,392].forEach(f=>tone(f,3,.2));say("घंटी गूँजी! चुड़ैल दूसरी मंज़िल की ओर भागी")}bn=G.bn||0;
@@ -1025,7 +1035,7 @@ function voice(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUttera
 const sub=t=>{subE.textContent=t;subE.style.display="block";subE.style.opacity=0;setTimeout(()=>subE.style.opacity=1,60)};
 const thunder=()=>{noise(2,110,1,"lowpass");noise(.3,1800,.3);tone(48,1.8,.6,"sine",28)};
 function startIntro(){cine=8;sc={t:0,n:-1};cineT=999;Q=null;crew();CREW.visible=true;$("hud").style.display="none";skipE.style.display="block";ext(true);WARD.visible=false;noise(12,420,.16,"lowpass");thunder()}
-function endIntro(){if(cine!=8)return;cine=0;Q=null;CREW.visible=false;ext(false);subE.style.display=skipE.style.display="none";$("hud").style.display="block";$("dlg").textContent="";try{speechSynthesis.cancel()}catch(e){}smash();flash("#000",1);setTimeout(()=>flash("",0),450);say(mode=="duo"&&capId()?(P[me]?.tied?CAPTIVE:RESCUER):"रस्सी छुड़ाओ... आवाज़ मत करना।")}
+function endIntro(){if(cine!=8)return;cine=0;if(host&&mode!="solo"){send({t:"skip"});if(G)G.grace=Math.max(G.grace||0,15)}Q=null;CREW.visible=false;ext(false);subE.style.display=skipE.style.display="none";$("hud").style.display="block";$("dlg").textContent="";try{speechSynthesis.cancel()}catch(e){}smash();flash("#000",1);setTimeout(()=>flash("",0),450);say(S.w==me?"आप चुड़ैल हैं! दोनों को पकड़ो।":mode=="duo"&&capId()?(P[me]?.tied?CAPTIVE:RESCUER):"रस्सी छुड़ाओ... आवाज़ मत करना।")}
 skipE.onclick=endIntro;
 function startOutro(){if(host)send({t:"s",S,P,G});cine=9;sc={t:0,n:0};cineT=10;L.hid=null;syncHide();clearProp();$("hud").style.display="none";$("pad").style.display="none";ext(true);WARD.visible=true;noise(.8,300,.8,"lowpass");tone(70,2.5,.25,"sawtooth",150)}
 function story(dt,s){sc.t+=dt;cineT-=dt;const t=sc.t,cl=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=cl(v);return v*v*(3-2*v)},j=()=>R()-.5;
@@ -1102,15 +1112,15 @@ if(S.end=="win"&&!L.won){if((L.gw=(L.gw||0)+dt)<2){if(!L.gs){L.gs=1;SFX.creak()}
 if(cine>=4){scenes(dt,s,m);cineL.intensity=0;ren.toneMappingExposure=1.45;return ren.render(scene,cam)}
 if(cine==3){ghost.scale.setScalar(.9);cineT-=dt;const u=L.hid;if(u){const k=Math.min(1,(1.6-cineT)/.25),pull=Math.max(0,.9-cineT)*.7,yw=u[4],fx=Math.sin(yw),fz=Math.cos(yw),x=u[1]*C,z=u[2]*C;doorsIn.forEach(([d,i])=>d.rotation.y=i*k*2);if(u[3])hbox.children[hbox.children.length-3].visible=false;
 ghost.visible=true;ghost.position.set(x+fx*1.5,L.f*H-(u[3]?1.35:.1),z+fz*1.5);ghost.rotation.y=yw+Math.PI;cam.position.set(x+fx*pull+(R()-.5)*.08,L.f*H+(u[3]?.3:1.55)+(R()-.5)*.08,z+fz*pull);cam.rotation.set(0,yw+Math.PI,(R()-.5)*.15);$("vig").style.opacity=.8}
-if(cineT<=0){cine=0;release0();L.pitch=0;exitAt=hideAt=performance.now();$("vig").style.opacity=0}else if(host&&mode!="solo")ai(dt);return ren.render(scene,cam)}
+if(cineT<=0){cine=0;release0();L.pitch=0;exitAt=hideAt=performance.now();$("vig").style.opacity=0}else if(host&&mode!="solo"){ai(dt);if((sync+=dt)>.1){sync=0;send({t:"s",S,P,G})}}return ren.render(scene,cam)}
 if(cine){cineT-=dt;if(cine==2){const d=.9+Math.max(0,cineT-1.5);cam.rotation.set(0,L.yaw,0);cam.position.set(L.x+(R()-.5)*.2,L.f*H+1.7+(R()-.5)*.2,L.z);ghost.visible=true;ghost.position.set(L.x-Math.sin(L.yaw)*d,L.f*H-1.7,L.z-Math.cos(L.yaw)*d);ghost.rotation.y=L.yaw;$("vig").style.opacity=R()<.5?1:.4}
 if(cineT<=0){if(cine==2)m.dead=1;$("fade").style.display="none";cine=0}else return ren.render(scene,cam)}
-if(m.down&&!wasDown){closePad();SFX.shriek();L.f=m.f;L.x=m.x;L.z=m.z;L.hid=null;lp=null;seenN=m.n2}wasDown=m.down;if(mode!="solo"&&S.mode4&&S.day!==loop.day){if(loop.day&&S.day>loop.day){L.f=0;L.x=2.5*C;L.z=11*C;L.hid=null;L.tied=0;lp=null;release0();resetCutsceneState();pulled=0;coPlaced=false}loop.day=S.day}
-if(S.end||(m.dead&&mode=="solo")){if(!over){over=true;closePad();window.speechSynthesis?.cancel();if(S.end!="win")SFX.shriek();document.exitPointerLock?.();$("menu").style.display="flex";$("menu").innerHTML=`<h1>${S.end=="win"?"आप रात की हवेली से बच निकले!<small>लेवल 1 पूरा हुआ | लेवल 2 जल्द आ रहा है...</small>":mode=="solo"?L.endMsg||"चौथे दिन चुड़ैल ने आपकी बलि दे दी!":"हवेली ने आपको रख लिया"}</h1><button onclick="location.reload()">फिर से खेलें</button>`;$("hud").style.display="none"}
+if(m.down&&!wasDown){closePad();SFX.shriek();L.f=m.f;L.x=m.x;L.z=m.z;L.hid=null;lp=null;seenN=m.n2}wasDown=m.down;if(mode!="solo"&&S.mode4&&S.day!==loop.day){if(loop.day&&S.day>loop.day){L.f=0;L.x=2.5*C;L.z=11*C;L.hid=null;L.tied=0;lp=null;release0();resetCutsceneState();pulled=0;coPlaced=false;closePad();L.cr=0;L.held=null;if(m.witch){L.f=1;L.x=27;L.z=18}flash("#000",1);later(()=>flash("",0),900);say("🌙 दिन "+S.day+"/4 शुरू")}loop.day=S.day}
+if(S.end||(m.dead&&mode=="solo")){if(!over){over=true;closePad();window.speechSynthesis?.cancel();if(S.end!="win")SFX.shriek();document.exitPointerLock?.();$("menu").style.display="flex";$("menu").innerHTML=`<h1>${m.witch?(S.end=="win"?"दोनों बच निकले!":"चुड़ैल जीत गई!"):S.end=="win"?"आप रात की हवेली से बच निकले!<small>लेवल 1 पूरा हुआ | लेवल 2 जल्द आ रहा है...</small>":mode=="solo"?L.endMsg||"चौथे दिन चुड़ैल ने आपकी बलि दे दी!":"हवेली ने आपको रख लिया"}</h1><button onclick="location.reload()">फिर से खेलें</button>`;$("hud").style.display="none"}
 if(mode=="solo"||!host)return ren.render(scene,cam)}
 let mx=joy[0]+(keys.KeyD||0)-(keys.KeyA||0),mz=joy[1]+(keys.KeyS||0)-(keys.KeyW||0);const len=Math.max(1,Math.hypot(mx,mz));mx/=len;mz/=len;
-const moving=!L.tied&&!m.tied&&!(m.hold>0)&&!m.down&&!m.dead&&!L.hid&&Math.hypot(mx,mz)>.1;L.sp=moving&&!L.cr&&(joy[1]<-.78||keys.ShiftLeft)?1:0;$("joy").classList.toggle("run",!!L.sp);
-if(!moving)L.v=0;if(moving){const base=L.cr?1.7:3.2,goal=L.sp?5.2:base;L.v=Math.max(base,(L.v||base)+(goal-(L.v||base))*(1-Math.exp(-7*dt)));const v=L.v*dt,c=Math.cos(L.yaw),n=Math.sin(L.yaw);move(L,(mx*c+mz*n)*v,(mz*c-mx*n)*v);
+const moving=!L.tied&&!m.tied&&!(m.hold>0)&&!m.down&&!m.dead&&!L.hid&&!(m.witch&&G.stun>0)&&Math.hypot(mx,mz)>.1;L.sp=moving&&!L.cr&&(joy[1]<-.78||keys.ShiftLeft)?1:0;$("joy").classList.toggle("run",!!L.sp);
+if(!moving)L.v=0;if(moving){const base=L.cr?1.7:3.2,goal=L.sp?5.2:base;L.v=Math.max(base,(L.v||base)+(goal-(L.v||base))*(1-Math.exp(-7*dt)));const v=L.v*dt*(m.witch?1.06:1),c=Math.cos(L.yaw),n=Math.sin(L.yaw);move(L,(mx*c+mz*n)*v,(mz*c-mx*n)*v);
 if((step+=v)>(L.cr?2.5:1.8)){step=0;SFX.step()}}
 {const s=flightAt(L.f,L.x,L.z);if(s){const k=Math.max(0,Math.min(1,(L.z-s.a)/(s.b-s.a)));L.y=(s.lo+k)*H;if(k>.55)L.f=s.lo+1;else if(k<.45)L.f=s.lo}else L.y=L.f*H}
 
@@ -1119,7 +1129,7 @@ if(L.hid){const base=L.hid[4]+Math.PI,d=Math.atan2(Math.sin(L.yaw-base),Math.cos
 const hy=L.hid?(hu?.28:1.55):m.down?.4:L.cr?1:1.7,cx=L.hid?L.hid[1]*C:L.x,cz=L.hid?L.hid[2]*C:L.z;
 cam.position.set(cx,(L.hid?L.f*H:L.y)+hy+(!L.hid&&flightAt(L.f,L.x,L.z)?.025*Math.sin((L.z-30)*Math.PI*12/5)**2:0),cz);cam.rotation.set(L.pitch,L.yaw,0);
 $("bi").classList.toggle("exit",!!L.hid);$("bt").style.display=S.hand[me]||L.held?"":"none";
-$("untie").style.display=L.tied?"block":"none";if(L.tied)cam.position.y=L.f*H+1.25;
+$("untie").style.display=L.tied?"block":"none";if(L.tied||m.tied)cam.position.y=L.f*H+1.25;
 
 hands(dt,s);intro(dt,s);
 const dir=cam.getWorldDirection(camDir);cineL.position.copy(cam.position);cineL.position.copy(cam.position);cineL.intensity=L.tied?1:0;
@@ -1127,12 +1137,12 @@ if(!m.down){Object.assign(m,{y:L.y,f:L.f,x:L.x,z:L.z,yaw:L.yaw,hid:L.hid?1:0,cr:
 if(host&&!S.end&&!(mode=="solo"&&L.tied)){ai(dt);if(!G.climb)unclip(G,.3);kidAI(dt);if(S.kid&&S.kid.f>=0&&S.kid.x!=null)unclip(S.kid,.25)}
 if((sync+=dt)>.1){sync=0;if(host)send({t:"s",S,P,G});else if(!m.down)send({t:"p",n2:m.n2||0,v:{y:m.y,f:m.f,x:m.x,z:m.z,yaw:m.yaw,fl:0,hid:m.hid,cr:m.cr,sp:m.sp}})}
 for(const id in others)if(!P[id]){const o=others[id];trash(o.g);scene.remove(o.l,o.l.target);o.l.dispose?.();delete others[id];const a=vcAud[id];if(a){a.pause();a.srcObject=null;delete vcAud[id]}}
-for(const id in P){if(id==me)continue;const p=P[id],o=others[id]||avatar(id),y=p.y??p.f*H;o.g.visible=!p.dead&&!p.hid&&p.f==L.f;{const q=o.g.position;if(q.y!==y||Math.hypot(p.x-q.x,p.z-q.z)>5)q.set(p.x,y,p.z);else{const k=1-Math.exp(-18*dt);q.x+=(p.x-q.x)*k;q.z+=(p.z-q.z)*k}}o.g.rotation.set(p.down?-1.4:0,p.yaw,0);coPose(o,p,S.hand[id]||"",dt);}
+for(const id in P){if(id==me)continue;const p=P[id],o=others[id]||avatar(id),y=p.y??p.f*H;o.g.visible=!p.witch&&!p.dead&&!p.hid&&p.f==L.f;{const q=o.g.position;if(q.y!==y||Math.hypot(p.x-q.x,p.z-q.z)>5)q.set(p.x,y,p.z);else{const k=1-Math.exp(-18*dt);q.x+=(p.x-q.x)*k;q.z+=(p.z-q.z)*k}}o.g.rotation.set(p.down?-1.4:0,p.yaw,0);coPose(o,p,S.hand[id]||"",dt);}
 mood(dt);ren.toneMappingExposure=(.95+.1*Math.max(0,Math.min(1,L.y/H-1)))*(L.tied||m.tied?1.35:1);L.nearShaft=L.nearShaft?L.x>30&&L.z>15:L.x>33&&L.z>18;floors.forEach((g,i)=>g.visible=i==L.f||(L.nearShaft&&Math.abs(i-L.f)<2));EXT.visible=L.f<2||L.nearShaft;redL.position.set(G.x,G.f*H+3.4,G.z+.3);redL.intensity=G.f==L.f?1.6:0;
 wallFx(dt);lampFx(s);ambient(s);for(const k in walls){walls[k].visible=!S.br[k];if(S.br[k]&&!broke[k]){broke[k]=1;burst(...k.split(",").map(Number))}}
 for(let i=debris.length;i--;){const q=debris[i];q.v[1]-=12*dt;["x","y","z"].forEach((a,j)=>q.d.position[a]+=q.v[j]*dt);if(q.d.position.y<q.y){q.d.position.y=q.y;q.v=[0,0,0]}if((q.t-=dt)<0){trash(q.d);debris.splice(i,1)}}
 for(const k in thr){const q=S.th[k];thr[k].visible=!!q&&q[0]==L.f;if(q)thr[k].position.set(q[1]*C,q[0]*H+thr[k].userData.off,q[2]*C)}
-const[af,ax,az]=aim();const[bx0,bz0]=secret(ax,az,af)?hintAt(af,ax,az).mark:[ax,az];beacon.visible=af==L.f;beacon.position.set(bx0*C,af*H+.09,bz0*C);beacon.rotation.y=s;ghost.visible=G.f==L.f||!!G.climb&&Math.hypot(L.x-G.x,L.z-G.z)<18;if(G.climb)CL.st=CL.b=0;
+const[af,ax,az]=aim();const[bx0,bz0]=secret(ax,az,af)?hintAt(af,ax,az).mark:[ax,az];beacon.visible=af==L.f;beacon.position.set(bx0*C,af*H+.09,bz0*C);beacon.rotation.y=s;ghost.visible=!m.witch&&(G.f==L.f||!!G.climb&&Math.hypot(L.x-G.x,L.z-G.z)<18);if(G.climb)CL.st=CL.b=0;
 const dim=G.bo>0&&G.f==L.f&&!L.tied&&!cine;if(dim&&!loop.dim){noise(.3,200,.12);say("अँधेरा... कुछ मत छुओ।")}loop.dim=dim;bulbs.forEach(b=>b.intensity=dim?(R()<.05?.4:0):S.power?(R()<.96?1.15:.1):0);amb.intensity=dim?.24:S.power?.8:.72;
 for(const k in items){const m=items[k],q=S.pos[k];m.visible=!S.got[k]&&!Object.values(S.hand).includes(k)&&q[0]==L.f&&!shutIn(k);const b=boxOf(k),c=CONT[b],l=!moved(k)&&m.userData.lean;
 if(b>=0){const fw=[.4,.15,0][c[3]];m.position.set(q[1]*C+Math.sin(c[4])*fw,q[0]*H+m.userData.off+[.66,.95,.07][c[3]],q[2]*C+Math.cos(c[4])*fw)}else m.position.set(q[1]*C+(l?l[0]:0),q[0]*H+m.userData.off+(moved(k)||l?0:.7),q[2]*C+(l?l[1]:0))}
@@ -1150,7 +1160,7 @@ if(hand){hand.rotation.set(-Math.sin(sw/.35*3.14)*1.3,0,Math.sin(sw/.35*3.14)*.5
 genUp(s);
 xtra(dt);for(const k of LOCK)if(k!="G")doors[k].visible=!S[k];gateUp();if((S.creak||0)!=(loop.ck||0)){if(S.creak>(loop.ck||0)&&G.f==L.f&&Math.hypot(G.x-L.x,G.z-L.z)<20)SFX.creak();loop.ck=S.creak||0}
 for(const k in S.got)if(!done[k]){done[k]=1;if(k[0]!="b")say(INFO[k][0]+" ✔")}
-const d=G.f==L.f?Math.hypot(G.x-L.x,G.z-L.z):99;const far=Math.hypot(G.x-L.x,G.z-L.z)+(G.f==L.f?0:6),ch=G.st=="chase"&&G.f==L.f;if(ch&&!loop.ch)dcd=0;loop.ch=ch;if((dcd-=dt)<0&&far<22){speak(ch,far);dcd=ch?5:9+R()*4}$("vig").style.opacity=L.tied?0:Math.max(0,1-d/12);scene.fog.density=L.tied?.008:.03-.018*Math.max(0,Math.min(1,L.y/H-1));const bolt=R()<.004||(S.ritual&&!loop.rit);if(S.ritual&&!loop.rit){loop.rit=1;loop.fl=.8;for(let i=0;i<5;i++)later(()=>tone(520,1.2,.5,"triangle",500),i*400);smash()}if(!S.ritual)loop.rit=0;if(bolt&&L.f==2)loop.fl=Math.max(loop.fl||0,.15);loop.fl=Math.max(0,(loop.fl||0)-dt);scene.background.set(L.f==2?(loop.fl?0x9aa8e0:0x0a1230):0x0b0d14);if(L.f==2){amb.intensity=loop.fl?2:dim?.35:1;clouds.forEach(c=>{c.position.x=(c.position.x+dt)%70})}if(L.tied)amb.intensity=1.15;if(d<12&&(beat-=dt)<0){SFX.beat();beat=.35+d/14}
+const d=!m.witch&&G.f==L.f?Math.hypot(G.x-L.x,G.z-L.z):99;const far=m.witch?99:Math.hypot(G.x-L.x,G.z-L.z)+(G.f==L.f?0:6),ch=G.st=="chase"&&G.f==L.f;if(ch&&!loop.ch)dcd=0;loop.ch=ch;if((dcd-=dt)<0&&far<22){speak(ch,far);dcd=ch?5:9+R()*4}$("vig").style.opacity=L.tied?0:Math.max(0,1-d/12);scene.fog.density=L.tied?.008:.03-.018*Math.max(0,Math.min(1,L.y/H-1));const bolt=R()<.004||(S.ritual&&!loop.rit);if(S.ritual&&!loop.rit){loop.rit=1;loop.fl=.8;for(let i=0;i<5;i++)later(()=>tone(520,1.2,.5,"triangle",500),i*400);smash()}if(!S.ritual)loop.rit=0;if(bolt&&L.f==2)loop.fl=Math.max(loop.fl||0,.15);loop.fl=Math.max(0,(loop.fl||0)-dt);scene.background.set(L.f==2?(loop.fl?0x9aa8e0:0x0a1230):0x0b0d14);if(L.f==2){amb.intensity=loop.fl?2:dim?.35:1;clouds.forEach(c=>{c.position.x=(c.position.x+dt)%70})}if(L.tied)amb.intensity=1.15;if(d<12&&(beat-=dt)<0){SFX.beat();beat=.35+d/14}
 if(d<5&&!near0){shk=1;SFX.shriek()}near0=d<7&&(near0||d<5)?1:0;
 if(d<16&&(wh-=dt)<0){wh=3+R()*5;for(let i=0;i<6;i++)later(()=>noise(.18,1400+R()*2200,.09),i*(110+R()*60))}
 $("dark").style.opacity=dim&&G.bo>2.9?(R()<.5?.7:0):!L.tied&&d<14&&R()<.02?.5:0;if(dim){if(s-(loop.hb||0)>.75){loop.hb=s;tone(46,.28,.6,"sine",30);later(()=>tone(40,.22,.4,"sine",28),180);if(R()<.4)noise(1.1,1500+R()*900,.07)}$("vig").style.opacity=.85}else if(loop.vd)$("vig").style.opacity="";loop.vd=dim;shk=Math.max(0,shk-dt*1.2);const q=L.tied?shk*.04:shk*.3+(d<5?.035:0);cam.position.x+=(R()-.5)*q;cam.position.y+=(R()-.5)*q;
@@ -1160,13 +1170,14 @@ const[no,head,info]=task();
 {const t=tg?tg[0]:"",w=["बाहर निकलो","छुपो","दरवाज़ा खोलो","खोलो","बंद करो","उठाओ","तोड़ो","चालू करो","लगाओ"].find(x=>t.includes(x)),n=t.includes("दरवाज़ा बंद")?"बंद करो":w||"इस्तेमाल",b=$("bi");if(b._k!==n){b._k=n;b.textContent=n}b.style.opacity=tg?1:.45;const q=$("b2"),x=!L.hid&&tg?.alt;q.style.display=x?"block":"none";if(x&&q._k!==x[0]){q._k=x[0];q.textContent=x[0]}}
  $("tip").textContent=tg?tg[0]:L.held?"फेंको दबाकर ध्यान भटकाओ":"";
 if(m.down)$("tip").textContent="पकड़े गए: "+Math.ceil(m.down)+"s";else if(m.dead)$("tip").textContent="आप बाहर हो गए, अब देखिए";else if(tg&&hold)$("tip").textContent=tg[0]+" "+(hold/tg[2]*100|0)+"%";
-const rc=capId(),rq=rc&&rc!=me?P[rc]:null,H2=rq?coT("🚨 अपने दोस्तों को जाकर बचाओ!","🚨 Go and rescue your friends!"):head,I2=rq?rq.n+" · "+room(rq.f,rq.x/C,rq.z/C)+coT(" · मंज़िल "," · Floor ")+rq.f:info;loop.hint=H2+" — "+I2;if(capId()&&!cine){const t=capId()==me?CAPTIVE:RESCUER;$("tip").textContent=$("tip").textContent||t;if(s-(loop.cm||0)>7){loop.cm=s;say(t)}}{const t=(mode=="solo"||S.mode4?"दिन "+S.day+"/4 · ":"")+"टास्क "+(no+1)+"/12 · ✔ "+no+"/12",k=t+H2+I2;if(k!=loop.o){loop.o=k;const o=$("obj");o.textContent="";for(const[tag,x]of[["u",t],["b",H2],["span",I2]]){const e=document.createElement(tag);e.textContent=x;o.append(e)}}}
+const rc=capId(),rq=rc&&rc!=me?P[rc]:null,H2=rq?coT("🚨 अपने दोस्तों को जाकर बचाओ!","🚨 Go and rescue your friends!"):head,I2=rq?rq.n+" · "+room(rq.f,rq.x/C,rq.z/C)+coT(" · मंज़िल "," · Floor ")+rq.f:info;loop.hint=H2+" — "+I2;if(capId()&&!cine&&!m.witch){const t=capId()==me?CAPTIVE:RESCUER;$("tip").textContent=$("tip").textContent||t;if(s-(loop.cm||0)>7){loop.cm=s;say(t)}}{const t=(mode=="solo"||S.mode4?"दिन "+S.day+"/4 · ":"")+"टास्क "+(no+1)+"/12 · ✔ "+no+"/12",k=t+H2+I2;if(k!=loop.o){loop.o=k;const o=$("obj");o.textContent="";for(const[tag,x]of[["u",t],["b",H2],["span",I2]]){const e=document.createElement(tag);e.textContent=x;o.append(e)}}}
 
+if(m.witch){beacon.visible=false;loop.o=0;$("obj").textContent="👹 आप चुड़ैल हैं · दिन "+S.day+"/4 · दोनों को पकड़ो"+(G.grace>0?" · रुको "+Math.ceil(G.grace)+"s":"")}
 if(mapOn&&(mapT+=dt)>.2){mapT=0;drawMap()}
 draw3(m,dt)}
 /* ---------- CO-OP: name, voice, avatars, lobby, rescue ---------- */
 const coT=(h,e)=>LANG=="en"?e:h,coEl=(tag,id,par,txt="")=>{const o=document.createElement(tag);o.id=id;o.textContent=txt;par.append(o);return o};
-const coCSS=coEl("style","cocss",document.head,"#vc{position:fixed;left:50%;transform:translateX(-50%);top:4px;z-index:30;display:none;gap:6px}#vc button{padding:5px 9px;font-size:12px}#rescue{position:fixed;left:30%;right:30%;top:20%;z-index:20;display:none;pointer-events:auto}#menu.lb{background:none;justify-content:flex-end;padding-bottom:16px}#menu.lb h1,#menu.lb #s3>:not(#start):not(#start4):not(#back){display:none}#menu.lb #start{font-size:22px;padding:12px 40px;box-shadow:0 0 22px #ffd36b;border-color:#ffd36b}");
+const coCSS=coEl("style","cocss",document.head,"#vc{position:fixed;left:50%;transform:translateX(-50%);top:4px;z-index:30;display:none;gap:6px}#vc button{padding:5px 9px;font-size:12px}#rescue{position:fixed;left:30%;right:30%;top:20%;z-index:20;display:none;pointer-events:auto}#menu.lb{background:none;justify-content:flex-end;padding-bottom:16px}#menu.lb h1,#menu.lb #s3>:not(#start):not(#start4):not(#startW):not(#back){display:none}#menu.lb #start{font-size:22px;padding:12px 40px;box-shadow:0 0 22px #ffd36b;border-color:#ffd36b}");
 /* name */
 let coName="";try{coName=localStorage.getItem("rkh_nick")||""}catch(e){}
 {const s1=document.getElementById("s1"),pl=document.getElementById("play"),inp=document.getElementById("nick"),box_=coEl("div","prof",null||document.getElementById("menu")),h=coEl("b","ph",box_),sv=coEl("button","psave",box_),info=coEl("div","pinfo",box_);
@@ -1243,7 +1254,7 @@ avatar=function(id){const o=coHuman(Object.keys(P).indexOf(id),P[id].n);scene.ad
 const LB={on:false,list:[],sc:new T.Scene(),cam:new T.PerspectiveCamera(55,2,.1,60)};
 {const s=LB.sc,w=coM(0x6d5a4a),d=coM(0x2a160a),gl=coM(0xc8862c);s.background=new T.Color(0x0a0f22);s.add(new T.AmbientLight(0x9098c0,.7));const l=new T.PointLight(0xffb060,1,14);l.position.set(0,3,2);s.add(l);
 box(s,20,.1,12,coM(0x33302c),0,-.05,0);box(s,11,5,.4,w,0,2.5,-2.5);box(s,1.8,3,.2,d,0,1.5,-2.25);[-1.4,1.4,-4.6,4.6].forEach(x=>box(s,.4,4,.4,w,x,2,-2));[-3,3].forEach(x=>box(s,1,1.2,.1,gl,x,2.6,-2.28));box(s,12,.5,1.2,d,0,5,-2.3);LB.cam.position.set(0,2,5.2);LB.cam.lookAt(0,1.2,0)}
-LB.set=()=>{LB.list.forEach(o=>LB.sc.remove(o.g));const ids=Object.keys(P);LB.list=ids.map((id,i)=>{const o=coHuman(i,P[id].n);o.g.position.x=(i-(ids.length-1)/2)*1.4;o.g.rotation.y=Math.PI;o.rope.visible=o.chair.visible=false;LB.sc.add(o.g);return o});LB.on=true;document.getElementById("menu").classList.add("lb");const b=document.getElementById("start");b.textContent=coT("दोस्त के साथ (Co-op)","Play together (Co-op)");b.hidden=!host||ids.length<2;const b4=document.getElementById("start4");b4.textContent=coT("दोस्त छुड़ाओ (Rescue)","Rescue your friend");b4.hidden=b.hidden||mode!="duo";b4.onclick=()=>{window.rescue=1;b.click()};vcJoin()};
+LB.set=()=>{let bw=document.getElementById("startW");if(!bw){bw=document.createElement("button");bw.id="startW";bw.textContent="👹 तीसरा दोस्त चुड़ैल बनेगा";bw.onclick=()=>{window.witch=1;document.getElementById("start").click()};document.getElementById("start4").after(bw)}bw.hidden=!(host&&mode=="group"&&Object.keys(P).length==3);LB.list.forEach(o=>LB.sc.remove(o.g));const ids=Object.keys(P);LB.list=ids.map((id,i)=>{const o=coHuman(i,P[id].n);o.g.position.x=(i-(ids.length-1)/2)*1.4;o.g.rotation.y=Math.PI;o.rope.visible=o.chair.visible=false;LB.sc.add(o.g);return o});LB.on=true;document.getElementById("menu").classList.add("lb");const b=document.getElementById("start");b.textContent=coT("दोस्त के साथ (Co-op)","Play together (Co-op)");b.hidden=!host||ids.length<2;const b4=document.getElementById("start4");b4.textContent=coT("दोस्त छुड़ाओ (Rescue)","Rescue your friend");b4.hidden=b.hidden||mode!="duo";b4.onclick=()=>{window.rescue=1;b.click()};vcJoin()};
 LB.draw=s=>{LB.cam.aspect=cam.aspect;LB.cam.updateProjectionMatrix();LB.list.forEach((o,i)=>{o.arms[0].rotation.z=-.06-Math.sin(s*2+i)*.05;o.arms[1].rotation.z=.07+Math.sin(s*2+i)*.02;o.chest.scale.z=1+Math.sin(s*2+i)*.03});ren.render(LB.sc,LB.cam)};
 /* flow */
 const coNick=()=>{let v=coName;try{v=v||localStorage.getItem("rkh_nick")}catch(e){}return v||"खिलाड़ी"};
@@ -1255,7 +1266,7 @@ function coTick(dt){if(!S||!P[me]||mode=="solo"||window.gated)return;const m=P[m
 if(m.tied){if(!coPlaced){coPlaced=true;L.f=1;L.x=27;L.z=18;say(coT("आप ऊपर कुर्सी से बँधे हैं! दोस्त को बुलाओ।","You're tied to a chair upstairs! Call your friend."))}L.tied=0;L.stage=""}
 coWho=Object.keys(P).find(i=>i!=me&&P[i].tied&&!m.tied&&!m.down&&P[i].f==L.f&&Math.hypot(P[i].x-L.x,P[i].z-L.z)<2.4)||null;coRes.style.display=coWho?"block":"none";coRes.textContent=coT("दोस्त की रस्सी खोलो","Untie your friend");
 if(!host)return;const all=Object.values(P);all.forEach(p=>p.hold>0&&(p.hold-=dt));
-if((coKid-=dt)<0){coKid=35;const up=all.filter(p=>!p.down&&!p.dead&&!p.tied),lone=up.find(p=>all.every(q=>q==p||q.f!=p.f||Math.hypot(q.x-p.x,q.z-p.z)>12));
+if((coKid-=dt)<0){coKid=35;const up=all.filter(p=>!p.witch&&!p.down&&!p.dead&&!p.tied),lone=up.length>1&&up.find(p=>all.every(q=>q==p||q.f!=p.f||Math.hypot(q.x-p.x,q.z-p.z)>12));
 if(lone){lone.hold=3;kidSpawn({...kidNear(lone),t:5,v:1.2});emit({t:"c",m:"👧 "+lone.n+coT(" अकेला है, छोटी चुड़ैल ने पकड़ लिया! मदद करो!"," is alone and the child ghost has grabbed them! Go help!")})}
 else if(up.length>1)emit({t:"c",m:coT("👧 ही-ही-ही… (साथ हो, इसलिए वह गायब हो गई)","👧 Hee-hee… (you're together, so she vanished)")})}}
 requestAnimationFrame(loop);
