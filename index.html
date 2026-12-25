@@ -51,6 +51,8 @@ body #vc{left:auto;right:max(6px,env(safe-area-inset-right));top:82px;transform:
 #crack{display:none;background:repeating-linear-gradient(90deg,#120a05 0 11%,#0000 11% 14%)}
 
 #s2 .cd{border:2px solid #8f0d12;box-shadow:0 0 28px #c4101888}#s2 .cd.chap{border:3px double #c8862f;border-radius:4px;box-shadow:0 10px 34px #000,inset 0 0 30px #000}
+
+#chat{display:none!important}
 </style><style>#tip,#vig{pointer-events:none!important}#hud #bi{z-index:8!important}</style><style>#s2:not([hidden]){display:block!important;position:fixed;inset:0;margin:0;max-width:none;z-index:40;background:#070405;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sh{height:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px}
 #s2 .sh button.cd{position:relative;flex:0 1 auto;height:calc(100% - 40px);aspect-ratio:9/16;max-width:92vw;margin:0;padding:0;border:2px solid #a8843f;border-radius:16px;overflow:hidden;background:linear-gradient(#1a0d12,#050203);color:#ffd36b;font-size:18px}
@@ -59,7 +61,7 @@ body #vc{left:auto;right:max(6px,env(safe-area-inset-right));top:82px;transform:
 </head><body>
 <div id="menu"><h1>रात की हवेली<small>(लेवल 1: अँधेरी शुरुआत)</small></h1><div id="s1"><button id="play" style="font-size:24px;padding:14px 44px">प्ले (Play)</button></div>
 <div id="s2" class="st" hidden><button id="l1">लेवल 1: अँधेरी शुरुआत (खुल गया)</button></div>
-<div id="s3" class="st" hidden><input id="nick" maxlength="10" placeholder="आपका नाम"><div id="df">कठिनाई: <button data-d="e">आसान</button><button data-d="m" class="on">मीडियम</button><button data-d="h">कठिन</button></div><button data-m="solo">अकेले खेलो (Solo)</button><button data-m="duo">दोस्त के साथ (Duo - 2 खिलाड़ी)</button><button data-m="group">ग्रुप में खेलो (3 खिलाड़ी)</button><input id="code" maxlength="4" inputmode="numeric" placeholder="रूम कोड डालो"><button data-m="join">रूम जॉइन करो</button><button id="start" hidden>गेम शुरू करो</button></div><div id="lobby" style="text-align:center;white-space:pre-line"></div></div>
+<div id="s3" class="st" hidden><input id="nick" maxlength="10" placeholder="आपका नाम"><div id="df">कठिनाई: <button data-d="e">आसान</button><button data-d="m" class="on">मीडियम</button><button data-d="h">कठिन</button></div><button data-m="solo">अकेले खेलो (Solo)</button><button data-m="duo">दोस्त के साथ (Duo - 2 खिलाड़ी)</button><button data-m="group">ग्रुप में खेलो (3 खिलाड़ी)</button><input id="code" maxlength="4" inputmode="numeric" placeholder="रूम कोड डालो"><button data-m="join">रूम जॉइन करो</button><button id="start" hidden>गेम शुरू करो</button><button id="start4" hidden>प्ले (4-Day / Fresh)</button></div><div id="lobby" style="text-align:center;white-space:pre-line"></div></div>
 <button id="lang" style="position:fixed;top:54px;right:8px;z-index:99">EN / हिंदी</button><button id="size">आकार: लैंडस्केप</button><div class="f" id="dark"></div><div class="f" id="crack"></div><div class="f" id="vig"></div>
 <div class="f" id="hud"><div id="look"></div><div id="joy"><div id="knob"></div></div><div id="obj"></div><div id="chat"></div><div id="msg"></div><div id="dlg"></div><div id="tip"></div><button id="untie" style="left:25%;right:25%;width:auto;height:auto;bottom:190px;border-radius:10px;padding:14px">रस्सी छुड़ाने के लिए बार-बार दबाओ (Untie)</button><button id="bt" style="right:100px;bottom:172px">रखो / फेंको</button><button id="holy"></button><canvas id="map" width="220" height="170"></canvas>
 <button id="b2" style="display:none;right:96px;bottom:168px;width:96px;height:52px;border-radius:14px;border:2px solid #ffd36b;z-index:7"></button><button id="bi" style="right:96px;bottom:80px;width:80px;height:80px">इस्तेमाल / छुपो</button><button id="bc" style="right:104px;bottom:8px">झुको</button></div>
@@ -435,7 +437,7 @@ for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=[c[0]+i,c[1]+j];if(!(k(n)in
 function los(a,b){for(const k in DOORS){const d=DOORS[k];if(d.f==a.f&&shut(k)&&(a.x-d.x)*(b.x-d.x)<0&&Math.abs(a.z+(b.z-a.z)*(d.x-a.x)/(b.x-a.x)-d.z)<1.5)return false}const d=Math.hypot(b.x-a.x,b.z-a.z);for(let t=.5;t<d;t+=.5)if(solid(a.f,a.x+(b.x-a.x)*t/d,a.z+(b.z-a.z)*t/d))return false;return true}
 /* ---------- HOST: ghost AI, events ---------- */
 function noiseAt(p){if(G.lure>0||!hears(p))return;if(G.st!="chase"){G.st="investigate";G.goal={f:p.f,x:p.x,z:p.z};G.path=[]}}
-function catchP(p){catch0(p);if(mode=="solo")return;const o=Object.values(P).find(q=>q!==p&&!q.down&&!q.dead);if(o){G.goal={f:o.f,x:o.x,z:o.z};G.path=[];G.wt=0}}
+function catchP(p){catch0(p);if(mode=="solo")return;const o=Object.values(P).find(q=>q!==p&&!q.down&&!q.dead);}
 function catch0(p){if(mode!="solo")for(const q of Object.values(P))q.tied=0;if(mode=="solo"){L.gx=G.x;L.gz=G.z;p.caught=1}else{drop(Object.keys(P).find(i=>P[i]==p));p.down=60;p.f=0;p.x=15*C;p.z=7*C;p.n2=(p.n2||0)+1;emit({t:"c",m:p.n+" पकड़ा गया! स्टोर रूम में बचाओ!"})}G.grace=5;G.goal=null;G.st="patrol";G.f=1;G.x=9*C;G.z=6*C;G.path=[]}
 function clear(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.4);for(let i=1;i<n;i++)if(solid(a.f,a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return false;return los(a,b)}
 function sameRoom(a,b){return a.f==b.f&&room(a.f,a.x/C,a.z/C)===room(b.f,b.x/C,b.z/C)}
@@ -457,6 +459,7 @@ if(G.grace>0)G.grace-=dt;else for(const p of alive)if(!p.hid&&p.f==G.f&&Math.hyp
  const h=G.hunt;if(h){const p=P[h.id];h.t+=dt;if(!p||p.down||p.dead||(!p.hid&&h.t>.5)){G.hunt=null}else{if((G.t-=dt)<0){G.path=path(G.f,G,h);G.t=.5}const n=G.path[0]||h,dx=n.x-G.x,dz=n.z-G.z,d=Math.hypot(dx,dz);G.st="chase";if(doorStop(dt,n))return;if(d>.15){const v=Math.min(DF().c*dt,d);G.x+=dx/d*v;G.z+=dz/d*v;G.ry=Math.atan2(dx,dz)}else G.path.shift();if(Math.hypot(h.x-G.x,h.z-G.z)<1.6){p.pull=(p.pull||0)+1;G.hunt=null;G.drag={id:h.id,t:1.5}}return}}
 const front=p=>S.diff!="e"||G.st=="chase"||(p.x-G.x)*Math.sin(G.ry||0)+(p.z-G.z)*Math.cos(G.ry||0)>0;
  const seen=!(G.lure>0)&&alive.find(p=>!p.hid&&p.f==G.f&&front(p)&&sameRoom(G,p)&&Math.hypot(p.x-G.x,p.z-G.z)<(p.cr?DF().cv:DF().v)&&clear(G,p));
+if(!seen&&G.st=="chase"&&alive.some(p=>p.hid&&p.f==G.f))G.st="investigate";
 if(seen){if(G.st!="chase")G.path=[];G.st="chase";G.goal={f:seen.f,x:seen.x,z:seen.z}}
 if(!G.bkc&&!(G.lure>0)&&!(G.grace>0)&&alive.some(p=>!p.hid&&p.f==G.f&&(sameRoom(G,p)||G.st=="chase"&&Math.hypot(p.x-G.x,p.z-G.z)<7)&&los(G,p))){G.bo=3.5;G.bkc=14}
 const rm=G.f+room(G.f,G.x/C,G.z/C);if(rm!==G.rm){G.rm=rm;G.dw=0;(G.hist||=[]).push(rm);if(G.hist.length>5)G.hist.shift()}
@@ -472,16 +475,16 @@ if(G.look>0&&G.st=="patrol"){G.look-=dt;G.ry=(G.ry||0)+Math.cos(G.look*3.5)*dt*3
 if(Math.hypot(tgt.x-G.x,tgt.z-G.z)<(G.goal.f!=G.f?.15:.6)||(!G.path.length&&d<.2)||G.goal.f==G.f&&Math.hypot(tgt.x-G.x,tgt.z-G.z)<1.6&&propHit(G.f,tgt.x,tgt.z,.3)){if(G.goal.f!=G.f){G.x=sx;G.z=up?z0:z1;G.climb={up,lo,sx,z0,z1};G.path=[]}else{G.goal=null;G.st="patrol";G.look=1.8}}}
 if(G.grace>0)G.grace-=dt;else for(const p of alive)if(!p.hid&&p.f==G.f&&front(p)&&Math.hypot(p.x-G.x,p.z-G.z)<(G.st=="chase"?2.4:2)&&(sameRoom(G,p)||Math.hypot(p.x-G.x,p.z-G.z)<1.2)&&clear(G,p))catchP(p)
 for(const p of alive.length?Object.values(P):[])if(p.down&&!p.dead&&(p.down-=dt)<=0){p.down=0;p.dead=1}
-const all=Object.values(P);if(!S.end&&all.every(p=>p.dead||p.down))S.end="lose"}
+const all=Object.values(P);if(!S.end&&(all.some(p=>p.dead)||all.every(p=>p.down)))dayRule(all)}
 function apply(id,e){const p=P[id];if(!p||p.dead)return;
  if(e.k=="snap"){if(G.bo>0&&G.bo<2.9&&p.f==G.f&&!p.down&&!p.hid){G.bo=0;catchP(p)}return}
  if(e.k=="hide"){if(S.sp&&e.i>=0)S.sp[e.i]=0;
 if(!(!p.down&&G.st=="chase"&&G.f==p.f&&Math.hypot(p.x-G.x,p.z-G.z)<=2&&los(G,p))){if(G.st=="chase"&&G.goal&&G.goal.f==p.f&&Math.hypot(G.goal.x-p.x,G.goal.z-p.z)<2){G.st="patrol";G.goal=null;G.path=[]}}
-else G.hunt={id,f:p.f,x:e.x,z:e.z,t:0};return}
-if(e.k=="free"){const q=P[e.id];if(q?.tied&&!p.down&&q.f==p.f&&Math.hypot(q.x-p.x,q.z-p.z)<3){q.tied=0;emit({t:"c",m:p.n+" ➜ "+q.n+": ✔"})}return}
- if(e.k=="rev"){const q=P[e.id];if(q?.down){q.down=0;G.grace=5}return}
+else{G.hunt=null;G.st="investigate";G.goal={f:p.f,x:e.x,z:e.z};G.path=[]}return}
+if(e.k=="free"){const q=P[e.id];if(q?.tied&&!p.down&&q.f==p.f&&Math.hypot(q.x-p.x,q.z-p.z)<3){q.tied=0;G.grace=Math.max(G.grace||0,8);emit({t:"c",m:p.n+" ➜ "+q.n+": ✔"})}return}
+ if(e.k=="rev"){const q=P[e.id];if(q?.down){q.down=0;G.grace=8}return}
 if(p.down)return;
- if(capId()&&["use","br","P","gate"].includes(e.k)){emit({t:"c",m:RESCUER});return}
+ if(P[capId()]?.tied&&["use","br","P","gate"].includes(e.k)){emit({t:"c",m:RESCUER});return}
 if(e.k=="cont"){if(CONT[e.i])S.contOpen[e.i]=S.contOpen[e.i]?0:1;return}
  if(e.k=="cup"){if(SPOTH[e.i])(S.sp||(S.sp={}))[e.i]=S.sp[e.i]?0:1;return}
  if(e.k=="hget"){if(S.holy===undefined&&task()[0]>4){S.holy=3;S.hb=id}return}
@@ -510,15 +513,16 @@ const ready=()=>S.power&&S.ritual&&["master","cutter","amulet","lamp","gangajal"
 /* ---------- NETWORK (host is authoritative) ---------- */
 const send=(m)=>conns.forEach(c=>{try{c.open&&c.send(m)}catch(e){}});
 /* ---------- MULTIPLAYER START GATE + CALL FRIEND ---------- */
-const readyS=new Set;let gateEl=null,selfReady=false,callAt=0;
+const readyS=new Set;let gateEl=null,selfReady=false,callAt=0,gateT=0;
 function gateStart(){if(mode=="solo")return startIntro();window.gated=true;selfReady=true;gateEl=document.createElement("div");gateEl.id="loadingOverlay";gateEl.textContent=coT("दोस्तों का इंतज़ार...","Waiting for friends...");gateEl.style.cssText="position:fixed;inset:0;z-index:60;background:#050102;color:#f1d9c0;display:flex;align-items:center;justify-content:center;font-size:20px";document.body.append(gateEl);
-if(host){gateCheck();later(goNow,8000)}else{send({t:"ready"});later(goNow,12000)}}
+if(host){gateT=later(goNow,8000);gateCheck()}else{send({t:"ready"});gateT=later(goNow,12000)}}
 function gateCheck(){if(host&&selfReady&&window.gated&&conns.every(c=>!c.open||readyS.has(c.peer)))goNow()}
-function goNow(){if(!window.gated)return;window.gated=false;gateEl?.remove();if(host)send({t:"goNow"});if(G)G.grace=Math.max(G.grace||0,15);startIntro()}
+function goNow(){if(!window.gated)return;window.gated=false;clearTimeout(gateT);TIMERS.delete(gateT);gateEl?.remove();if(host)send({t:"goNow"});if(G)G.grace=Math.max(G.grace||0,15);startIntro()}
 function ring(d){if(d.from==me||!playing)return;say(d.m);navigator.vibrate?.([200,100,200]);[0,180,360].forEach(t=>later(()=>tone(880,.15,.15,"square"),t))}
-function callFriend(){if(!playing||mode=="solo"||performance.now()<callAt)return;callAt=performance.now()+3000;const d={t:"call",from:me,m:"📞 "+nick+coT(" मदद माँग रहा है! जल्दी बचाओ!"," needs help! Come quickly!")};send(d);say(coT("📞 कॉल भेज दी","📞 Call sent"))}
+function callFriend(){if(!playing||mode=="solo"||!(P[me]?.tied||P[me]?.down)||performance.now()<callAt)return;callAt=performance.now()+3000;const d={t:"call",from:me,m:"📞 "+nick+coT(" मदद माँग रहा है! जल्दी बचाओ!"," needs help! Come quickly!")};send(d);say(coT("📞 कॉल भेज दी","📞 Call sent"))}
 {const b=document.createElement("button");b.id="callBtn";b.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:64px;z-index:4;display:none;pointer-events:auto;padding:8px 14px;border-radius:20px;border:2px solid #ffd36b;color:#fff";b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();callFriend()};$("hud").append(b);addEventListener("keydown",e=>{if(e.code=="KeyH"&&!e.repeat&&e.target.tagName!="INPUT")callFriend()});
-every(()=>{const m=P[me],on=playing&&mode!="solo"&&m&&!m.dead;b.style.display=on?"block":"none";if(!on)return;const hurt=m.tied||m.down;b.textContent=coT("📞 कॉल करो","📞 Call friend");b.style.background=hurt?"#b3121a":"#200a";b.style.boxShadow=hurt?"0 0 18px #ff2a2a":"none"},400)}
+let was=[];every(()=>{const hurt2=playing&&mode!="solo"?Object.keys(P).filter(i=>P[i].tied||P[i].down):[];if(was.some(i=>P[i]&&!P[i].dead&&!hurt2.includes(i))){[523,659,784].forEach((h,k)=>later(()=>tone(h,.18,.12,"sine"),k*130));say(coT("✔ दोस्त छूट गया","✔ Friend rescued"))}was=hurt2;const m=P[me],on=playing&&mode!="solo"&&m&&!m.dead&&(m.tied||m.down);b.style.display=on?"block":"none";if(!on)return;const hurt=m.tied||m.down;b.textContent=coT("📞 कॉल करो","📞 Call friend");b.style.background=hurt?"#b3121a":"#200a";b.style.boxShadow=hurt?"0 0 18px #ff2a2a":"none"},400)}
+function dayRule(all){if(!S.mode4||S.day>=4){S.end="lose";return}S.day++;(S.traps||={}).cd={};for(const p of all){p.dead=p.down=p.tied=p.pull=0;p.hid=null;p.n2=(p.n2||0)+1;p.f=0;p.x=2.5*C;p.z=11*C}G={f:1,x:27,z:18,st:"patrol",path:[],t:0,grace:20};emit({t:"c",m:"दिन "+S.day+"/4 / Day "+S.day+"/4"})}
 function rigWires(){if(rigWires.done)return;rigWires.done=1;const m=new T.MeshBasicMaterial({color:0x8a6a2a});for(const d of Object.values(DOORS)){const w=new T.Mesh(new T.BoxGeometry(.03,.03,2.6),m);w.position.set(d.x,.16,d.z);floors[d.f].add(w)}}
 /* jingle for everyone, and a silent breath behind you */
 {const edge=document.createElement("div");edge.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 90px 30px #7a0000;opacity:0;transition:opacity .8s";document.body.append(edge);let seen=0,next=0;
@@ -539,7 +543,7 @@ peer.on("connection",c=>{c.on("open",()=>{if(playing||Object.keys(P).length>=(mo
 c.on("data",d=>{if(!d)return;if(d.t=="p"){const p=P[c.peer];if(p&&!p.down&&!p.dead&&d.n2==(p.n2||0))Object.assign(p,d.v)}if(d.t=="e"&&d.e)apply(c.peer,d.e);if(d.t=="c"){say(d.m);send(d)}if(d.t=="ready"){readyS.add(c.peer);gateCheck()}if(d.t=="call"){ring(d);send(d)}});
 c.on("close",()=>{drop(c.peer);delete P[c.peer];try{vcCalls[c.peer]?.close()}catch(e){}delete vcCalls[c.peer];conns=conns.filter(x=>x!=c);if(others[c.peer]){scene.remove(others[c.peer].g,others[c.peer].l);delete others[c.peer]}if(!playing)lobby()})})}
 let seenN=0;
-const normS=s=>{for(const k of["box","moved","hits","got","hand","contOpen","doorOpen","br","th","pos","sp"])s[k]||={};s.cracks||=[];s.traps||={};s.traps.cd||={};s.traps.n||=0;return s};
+const normS=s=>{for(const k of["box","moved","hits","got","hand","contOpen","doorOpen","br","th","pos","sp"])s[k]||={};s.cracks||=[];s.traps||={};s.traps.cd||={};s.traps.n||=0;s.mode4=1;s.day||=1;return s};
 function onData(d){if(!d||typeof d!="object")return;if(d.t=="l"){$("lobby").textContent=d.x;P=d.P;LB.set()}if(d.t=="c")say(d.m);if(d.t=="goNow")goNow();if(d.t=="call")ring(d);if(d.t=="go"&&d.S&&!playing){S=normS(d.S);P=d.P;mode=d.mode;begin()}if(d.t=="s"&&S&&d.S){const mine=P[me];S=normS(d.S);P=d.P||P;G=d.G||G;const p=P[me];if(p&&mine&&!p.down&&!p.dead&&p.n2==mine.n2)for(const k of["y","f","x","z","yaw","fl","hid","cr","sp"])p[k]=mine[k]}}
 const say2=t=>$("lobby").textContent=t;
 /* ---------- GAME FLOW ---------- */
@@ -547,7 +551,7 @@ const ropes=new T.Group();
 function begin(){document.getElementById("lang").style.display="none";L.tied=mode=="duo"?0:10;L.pitch=mode=="duo"?0:-.5;G={f:1,x:18,z:12,st:"patrol",path:[],t:0,grace:15};build();BOXES=null;rigWires();startLoops();playing=true;setTimeout(gateStart,0);if(mode=="solo")setTimeout(setupDay,0);$("menu").style.display="none";$("hud").style.display="block";$("map").style.display="block";mapOn=1;if(mode=="solo")$("chat").style.display="none";say("स्टोर रूम से फ्यूज़ ढूँढो। आवाज़ मत करना।")}
 document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{audio();nick=coNick();if(peer)peer.destroy();conns=[];for(const k in vcCalls)delete vcCalls[k];const m=b.dataset.m;
 if(m=="solo"){mode="solo";host=true;me="solo";P={solo:player(nick)};S=newState();begin()}else{mode=m;net(m!="join")}});
-$("start").onclick=()=>{readyS.clear();S=newState();send({t:"go",S,P,mode});begin()};
+$("start").onclick=()=>{readyS.clear();S=newState();S.mode4=1;window.rescue=0;send({t:"go",S,P,mode});begin()};
 [].forEach(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{const m={t:"c",m:nick+": "+t};host?emit(m):send(m)};$("chat").append(b)});
 $("play").onclick=()=>{$("s1").hidden=true;$("s2").hidden=false;try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch(e){}};
 $("l1").onclick=()=>{$("s2").hidden=true;$("s3").hidden=false};
@@ -1021,7 +1025,7 @@ function voice(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUttera
 const sub=t=>{subE.textContent=t;subE.style.display="block";subE.style.opacity=0;setTimeout(()=>subE.style.opacity=1,60)};
 const thunder=()=>{noise(2,110,1,"lowpass");noise(.3,1800,.3);tone(48,1.8,.6,"sine",28)};
 function startIntro(){cine=8;sc={t:0,n:-1};cineT=999;Q=null;crew();CREW.visible=true;$("hud").style.display="none";skipE.style.display="block";ext(true);WARD.visible=false;noise(12,420,.16,"lowpass");thunder()}
-function endIntro(){if(cine!=8)return;cine=0;Q=null;CREW.visible=false;ext(false);subE.style.display=skipE.style.display="none";$("hud").style.display="block";$("dlg").textContent="";try{speechSynthesis.cancel()}catch(e){}smash();flash("#000",1);setTimeout(()=>flash("",0),450);say(mode=="duo"?(P[me]?.tied?CAPTIVE:RESCUER):"रस्सी छुड़ाओ... आवाज़ मत करना।")}
+function endIntro(){if(cine!=8)return;cine=0;Q=null;CREW.visible=false;ext(false);subE.style.display=skipE.style.display="none";$("hud").style.display="block";$("dlg").textContent="";try{speechSynthesis.cancel()}catch(e){}smash();flash("#000",1);setTimeout(()=>flash("",0),450);say(mode=="duo"&&capId()?(P[me]?.tied?CAPTIVE:RESCUER):"रस्सी छुड़ाओ... आवाज़ मत करना।")}
 skipE.onclick=endIntro;
 function startOutro(){if(host)send({t:"s",S,P,G});cine=9;sc={t:0,n:0};cineT=10;L.hid=null;syncHide();clearProp();$("hud").style.display="none";$("pad").style.display="none";ext(true);WARD.visible=true;noise(.8,300,.8,"lowpass");tone(70,2.5,.25,"sawtooth",150)}
 function story(dt,s){sc.t+=dt;cineT-=dt;const t=sc.t,cl=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=cl(v);return v*v*(3-2*v)},j=()=>R()-.5;
@@ -1057,7 +1061,8 @@ function ambient(s){motes.visible=!L.hid&&!cine;bulbs.forEach((b,i)=>{b.color.se
 /* ---------- LOOP ---------- */
 let last=0,step=0,beat=0,sync=0,wasDown=0,done={};
 let mapOn=1,mapT=0;
-function drawMap(){const cv=$("map");if(cv.width!=220){cv.width=220;cv.height=170}const g=cv.getContext("2d"),f=L.f,dot=(x,z,c,r=3.5)=>{g.fillStyle=c;g.strokeStyle="#000";g.lineWidth=1;g.beginPath();g.arc(x*10+5,z*10+5,r,0,7);g.fill();g.stroke()};
+function drawMap(){drawMap0();if(mode=="solo"||!S||!P)return;const g=$("map").getContext("2d"),k=(performance.now()/700)%1;g.setTransform(1.2,0,0,1.2,2,1);for(const i in P){const p=P[i];if(i==me||p.dead||!(p.tied||p.down))continue;const x=p.x/C*10+5,z=p.z/C*10+5;g.strokeStyle=p.f==L.f?"#ff2a2a":"#ffb020";g.lineWidth=2;g.beginPath();g.arc(x,z,4+k*10,0,7);g.stroke();g.fillStyle="#fff";g.font="9px sans-serif";g.fillText("F"+p.f,x+5,z-4)}}
+function drawMap0(){const cv=$("map");if(cv.width!=220){cv.width=220;cv.height=170}const g=cv.getContext("2d"),f=L.f,dot=(x,z,c,r=3.5)=>{g.fillStyle=c;g.strokeStyle="#000";g.lineWidth=1;g.beginPath();g.arc(x*10+5,z*10+5,r,0,7);g.fill();g.stroke()};
 g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,220,170);g.setTransform(1.2,0,0,1.2,2,1);
 MAP[f].forEach((row,z)=>[...row].forEach((c,x)=>{const door=DOORS[f+","+x+","+z];g.fillStyle=c=="#"?"#7a5a48":c=="G"?"#ffd24a":LOCK.includes(c)&&!S[c]?"#f80":c=="W"&&!S.br[f+","+x+","+z]?"#c96":c=="S"?"#59f":door?"#5a4030":x==5||x==12?"#34405a":"#222a3a";g.fillRect(x*10,z*10,10,10)}));
 [[16,0,"▲"],[16,1,"▼"],[15,1,"▲"],[15,2,"▼"]].forEach(([x,n,t])=>{if(n!=f)return;g.fillStyle="#59f";g.fillRect(x*10,100,10,20);g.fillStyle="#fff";g.font="9px sans-serif";g.fillText(t,x*10+5,113)});
@@ -1100,7 +1105,7 @@ ghost.visible=true;ghost.position.set(x+fx*1.5,L.f*H-(u[3]?1.35:.1),z+fz*1.5);gh
 if(cineT<=0){cine=0;release0();L.pitch=0;exitAt=hideAt=performance.now();$("vig").style.opacity=0}else if(host&&mode!="solo")ai(dt);return ren.render(scene,cam)}
 if(cine){cineT-=dt;if(cine==2){const d=.9+Math.max(0,cineT-1.5);cam.rotation.set(0,L.yaw,0);cam.position.set(L.x+(R()-.5)*.2,L.f*H+1.7+(R()-.5)*.2,L.z);ghost.visible=true;ghost.position.set(L.x-Math.sin(L.yaw)*d,L.f*H-1.7,L.z-Math.cos(L.yaw)*d);ghost.rotation.y=L.yaw;$("vig").style.opacity=R()<.5?1:.4}
 if(cineT<=0){if(cine==2)m.dead=1;$("fade").style.display="none";cine=0}else return ren.render(scene,cam)}
-if(m.down&&!wasDown){closePad();SFX.shriek();L.f=m.f;L.x=m.x;L.z=m.z;L.hid=null;lp=null;seenN=m.n2}wasDown=m.down;
+if(m.down&&!wasDown){closePad();SFX.shriek();L.f=m.f;L.x=m.x;L.z=m.z;L.hid=null;lp=null;seenN=m.n2}wasDown=m.down;if(mode!="solo"&&S.mode4&&S.day!==loop.day){if(loop.day&&S.day>loop.day){L.f=0;L.x=2.5*C;L.z=11*C;L.hid=null;L.tied=0;lp=null;release0();resetCutsceneState();pulled=0;coPlaced=false}loop.day=S.day}
 if(S.end||(m.dead&&mode=="solo")){if(!over){over=true;closePad();window.speechSynthesis?.cancel();if(S.end!="win")SFX.shriek();document.exitPointerLock?.();$("menu").style.display="flex";$("menu").innerHTML=`<h1>${S.end=="win"?"आप रात की हवेली से बच निकले!<small>लेवल 1 पूरा हुआ | लेवल 2 जल्द आ रहा है...</small>":mode=="solo"?L.endMsg||"चौथे दिन चुड़ैल ने आपकी बलि दे दी!":"हवेली ने आपको रख लिया"}</h1><button onclick="location.reload()">फिर से खेलें</button>`;$("hud").style.display="none"}
 if(mode=="solo"||!host)return ren.render(scene,cam)}
 let mx=joy[0]+(keys.KeyD||0)-(keys.KeyA||0),mz=joy[1]+(keys.KeyS||0)-(keys.KeyW||0);const len=Math.max(1,Math.hypot(mx,mz));mx/=len;mz/=len;
@@ -1155,13 +1160,13 @@ const[no,head,info]=task();
 {const t=tg?tg[0]:"",w=["बाहर निकलो","छुपो","दरवाज़ा खोलो","खोलो","बंद करो","उठाओ","तोड़ो","चालू करो","लगाओ"].find(x=>t.includes(x)),n=t.includes("दरवाज़ा बंद")?"बंद करो":w||"इस्तेमाल",b=$("bi");if(b._k!==n){b._k=n;b.textContent=n}b.style.opacity=tg?1:.45;const q=$("b2"),x=!L.hid&&tg?.alt;q.style.display=x?"block":"none";if(x&&q._k!==x[0]){q._k=x[0];q.textContent=x[0]}}
  $("tip").textContent=tg?tg[0]:L.held?"फेंको दबाकर ध्यान भटकाओ":"";
 if(m.down)$("tip").textContent="पकड़े गए: "+Math.ceil(m.down)+"s";else if(m.dead)$("tip").textContent="आप बाहर हो गए, अब देखिए";else if(tg&&hold)$("tip").textContent=tg[0]+" "+(hold/tg[2]*100|0)+"%";
-const rc=capId(),rq=rc&&rc!=me?P[rc]:null,H2=rq?coT("🚨 अपने दोस्तों को जाकर बचाओ!","🚨 Go and rescue your friends!"):head,I2=rq?rq.n+" · "+room(rq.f,rq.x/C,rq.z/C)+coT(" · मंज़िल "," · Floor ")+rq.f:info;loop.hint=H2+" — "+I2;if(capId()&&!cine){const t=capId()==me?CAPTIVE:RESCUER;$("tip").textContent=$("tip").textContent||t;if(s-(loop.cm||0)>7){loop.cm=s;say(t)}}{const t=(mode=="solo"?"दिन "+S.day+"/4 · ":"")+"टास्क "+(no+1)+"/12 · ✔ "+no+"/12",k=t+H2+I2;if(k!=loop.o){loop.o=k;const o=$("obj");o.textContent="";for(const[tag,x]of[["u",t],["b",H2],["span",I2]]){const e=document.createElement(tag);e.textContent=x;o.append(e)}}}
+const rc=capId(),rq=rc&&rc!=me?P[rc]:null,H2=rq?coT("🚨 अपने दोस्तों को जाकर बचाओ!","🚨 Go and rescue your friends!"):head,I2=rq?rq.n+" · "+room(rq.f,rq.x/C,rq.z/C)+coT(" · मंज़िल "," · Floor ")+rq.f:info;loop.hint=H2+" — "+I2;if(capId()&&!cine){const t=capId()==me?CAPTIVE:RESCUER;$("tip").textContent=$("tip").textContent||t;if(s-(loop.cm||0)>7){loop.cm=s;say(t)}}{const t=(mode=="solo"||S.mode4?"दिन "+S.day+"/4 · ":"")+"टास्क "+(no+1)+"/12 · ✔ "+no+"/12",k=t+H2+I2;if(k!=loop.o){loop.o=k;const o=$("obj");o.textContent="";for(const[tag,x]of[["u",t],["b",H2],["span",I2]]){const e=document.createElement(tag);e.textContent=x;o.append(e)}}}
 
 if(mapOn&&(mapT+=dt)>.2){mapT=0;drawMap()}
 draw3(m,dt)}
 /* ---------- CO-OP: name, voice, avatars, lobby, rescue ---------- */
 const coT=(h,e)=>LANG=="en"?e:h,coEl=(tag,id,par,txt="")=>{const o=document.createElement(tag);o.id=id;o.textContent=txt;par.append(o);return o};
-const coCSS=coEl("style","cocss",document.head,"#vc{position:fixed;left:50%;transform:translateX(-50%);top:4px;z-index:30;display:none;gap:6px}#vc button{padding:5px 9px;font-size:12px}#rescue{position:fixed;left:30%;right:30%;top:20%;z-index:20;display:none;pointer-events:auto}#menu.lb{background:none;justify-content:flex-end;padding-bottom:16px}#menu.lb h1,#menu.lb #s3>:not(#start):not(#back){display:none}#menu.lb #start{font-size:22px;padding:12px 40px;box-shadow:0 0 22px #ffd36b;border-color:#ffd36b}");
+const coCSS=coEl("style","cocss",document.head,"#vc{position:fixed;left:50%;transform:translateX(-50%);top:4px;z-index:30;display:none;gap:6px}#vc button{padding:5px 9px;font-size:12px}#rescue{position:fixed;left:30%;right:30%;top:20%;z-index:20;display:none;pointer-events:auto}#menu.lb{background:none;justify-content:flex-end;padding-bottom:16px}#menu.lb h1,#menu.lb #s3>:not(#start):not(#start4):not(#back){display:none}#menu.lb #start{font-size:22px;padding:12px 40px;box-shadow:0 0 22px #ffd36b;border-color:#ffd36b}");
 /* name */
 let coName="";try{coName=localStorage.getItem("rkh_nick")||""}catch(e){}
 {const s1=document.getElementById("s1"),pl=document.getElementById("play"),inp=document.getElementById("nick"),box_=coEl("div","prof",null||document.getElementById("menu")),h=coEl("b","ph",box_),sv=coEl("button","psave",box_),info=coEl("div","pinfo",box_);
@@ -1238,13 +1243,13 @@ avatar=function(id){const o=coHuman(Object.keys(P).indexOf(id),P[id].n);scene.ad
 const LB={on:false,list:[],sc:new T.Scene(),cam:new T.PerspectiveCamera(55,2,.1,60)};
 {const s=LB.sc,w=coM(0x6d5a4a),d=coM(0x2a160a),gl=coM(0xc8862c);s.background=new T.Color(0x0a0f22);s.add(new T.AmbientLight(0x9098c0,.7));const l=new T.PointLight(0xffb060,1,14);l.position.set(0,3,2);s.add(l);
 box(s,20,.1,12,coM(0x33302c),0,-.05,0);box(s,11,5,.4,w,0,2.5,-2.5);box(s,1.8,3,.2,d,0,1.5,-2.25);[-1.4,1.4,-4.6,4.6].forEach(x=>box(s,.4,4,.4,w,x,2,-2));[-3,3].forEach(x=>box(s,1,1.2,.1,gl,x,2.6,-2.28));box(s,12,.5,1.2,d,0,5,-2.3);LB.cam.position.set(0,2,5.2);LB.cam.lookAt(0,1.2,0)}
-LB.set=()=>{LB.list.forEach(o=>LB.sc.remove(o.g));const ids=Object.keys(P);LB.list=ids.map((id,i)=>{const o=coHuman(i,P[id].n);o.g.position.x=(i-(ids.length-1)/2)*1.4;o.g.rotation.y=Math.PI;o.rope.visible=o.chair.visible=false;LB.sc.add(o.g);return o});LB.on=true;document.getElementById("menu").classList.add("lb");const b=document.getElementById("start");b.textContent=coT("प्ले (Start Game)","Play (Start Game)");b.hidden=!host||ids.length<2;vcJoin()};
+LB.set=()=>{LB.list.forEach(o=>LB.sc.remove(o.g));const ids=Object.keys(P);LB.list=ids.map((id,i)=>{const o=coHuman(i,P[id].n);o.g.position.x=(i-(ids.length-1)/2)*1.4;o.g.rotation.y=Math.PI;o.rope.visible=o.chair.visible=false;LB.sc.add(o.g);return o});LB.on=true;document.getElementById("menu").classList.add("lb");const b=document.getElementById("start");b.textContent=coT("दोस्त के साथ (Co-op)","Play together (Co-op)");b.hidden=!host||ids.length<2;const b4=document.getElementById("start4");b4.textContent=coT("दोस्त छुड़ाओ (Rescue)","Rescue your friend");b4.hidden=b.hidden||mode!="duo";b4.onclick=()=>{window.rescue=1;b.click()};vcJoin()};
 LB.draw=s=>{LB.cam.aspect=cam.aspect;LB.cam.updateProjectionMatrix();LB.list.forEach((o,i)=>{o.arms[0].rotation.z=-.06-Math.sin(s*2+i)*.05;o.arms[1].rotation.z=.07+Math.sin(s*2+i)*.02;o.chest.scale.z=1+Math.sin(s*2+i)*.03});ren.render(LB.sc,LB.cam)};
 /* flow */
 const coNick=()=>{let v=coName;try{v=v||localStorage.getItem("rkh_nick")}catch(e){}return v||"खिलाड़ी"};
 const coBegin=begin;begin=function(){L.hid=null;lp=null;LB.on=false;coPlaced=false;document.getElementById("menu").classList.remove("lb");coBegin();if(mode!="solo")vcJoin()};
 let coPlaced=false,coKid=30;
-{const b=document.getElementById("start"),old=b.onclick;b.onclick=e=>{const ids=Object.keys(P);if(mode=="duo"&&ids[1])Object.assign(P[ids[1]],{tied:1,f:1,x:27,z:18});old.call(b,e)}}
+{const b=document.getElementById("start"),old=b.onclick;b.onclick=e=>{const ids=Object.keys(P);if(mode=="duo"&&ids[1]&&window.rescue)Object.assign(P[ids[1]],{tied:1,f:1,x:27,z:18});old.call(b,e)}}
 const coRes=coEl("button","rescue",document.getElementById("hud"));let coWho=null;coRes.onclick=()=>coWho&&act({k:"free",id:coWho});
 function coTick(dt){if(!S||!P[me]||mode=="solo"||window.gated)return;const m=P[me];
 if(m.tied){if(!coPlaced){coPlaced=true;L.f=1;L.x=27;L.z=18;say(coT("आप ऊपर कुर्सी से बँधे हैं! दोस्त को बुलाओ।","You're tied to a chair upstairs! Call your friend."))}L.tied=0;L.stage=""}
@@ -1284,7 +1289,7 @@ const eye=el("button",$("hud"),"eye");eye.textContent="👁";eye.hidden=true;eye
 eye.onpointerdown=e=>{e.preventDefault();e.stopPropagation();C3.hold=[e.clientX,e.clientY,e.pointerId]};
 addEventListener("pointermove",e=>{const h=C3.hold;if(!h||h[2]!=e.pointerId)return;e.preventDefault();const[dx,dy]=local(e.clientX-h[0],e.clientY-h[1]);C3.oy-=dx*.012;C3.op=Math.max(-.9,Math.min(.9,C3.op-dy*.006));C3.hold=[e.clientX,e.clientY,h[2]]},{passive:false});
 for(const n of["pointerup","pointercancel"])addEventListener(n,e=>{if(C3.hold&&C3.hold[2]==e.pointerId)C3.hold=null});
-const leave=()=>{playing=false;stopTimers();window.speechSynthesis?.cancel();try{vcMic?.getTracks().forEach(t=>t.stop());for(const k in vcCalls)vcCalls[k].close();conns.forEach(c=>c.close());peer?.destroy();speechSynthesis.cancel();
+const leave=()=>{playing=false;stopTimers();window.speechSynthesis?.cancel();try{vcMic?.getTracks().forEach(t=>t.stop());for(const k in vcCalls)vcCalls[k].close();try{Object.values(vcAud).forEach(a=>a.remove?.())}catch(e){}conns.forEach(c=>c.close());peer?.destroy();speechSynthesis.cancel();
 sessionStorage.setItem("rkh_keep",JSON.stringify({l:LANG,w:wide}))}catch(e){}location.reload()};
 function menuText(){mb.textContent=coT("मेनू","Menu");mn.textContent="";btn(mn,"बाहर जाओ","Exit to Menu",leave);
 btn(mn,"सेटिंग्स","Settings",()=>{mn.classList.remove("on");edit(true)});btn(mn,"","",flip).textContent=camText();btn(mn,"📖 डायरी पन्ने","📖 Diary pages",diary)}
@@ -1327,7 +1332,7 @@ bk.onclick=()=>{conns.forEach(dropConn);conns=[];for(const k in vcCalls){dropCon
 if(peer){try{peer.removeAllListeners?.();peer.destroy()}catch(e){}peer=null}
 for(const k in vcAud){vcAud[k].pause();vcAud[k].srcObject=null;delete vcAud[k]}
 vcMic?.getTracks().forEach(t=>t.stop());vcMic=null;vcOn=false;vcLabel();vcBar.style.display="none";try{speechSynthesis.cancel()}catch(e){}
-LB.list.forEach(o=>LB.sc.remove(o.g));LB.list=[];LB.on=false;$("menu").classList.remove("lb");$("start").hidden=true;$("lobby").textContent="";P={};host=true;playing=false;
+LB.list.forEach(o=>LB.sc.remove(o.g));LB.list=[];LB.on=false;$("menu").classList.remove("lb");$("start").hidden=true;$("start4").hidden=true;$("lobby").textContent="";P={};host=true;playing=false;
 $("s3").hidden=true;$("s2").hidden=false}}
 mb.onclick=()=>{letGo();document.exitPointerLock?.();mn.classList.toggle("on")};
 /* in move mode, controls are dragged and never fire their game action */
