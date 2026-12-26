@@ -169,7 +169,7 @@ loop.n2=n2;loop.day=S.day}
 if(S.end||(m.dead&&mode=="solo")){if(!over){over=true;closePad();window.speechSynthesis?.cancel();if(S.end!="win")SFX.shriek();document.exitPointerLock?.();$("menu").style.display="flex";$("menu").innerHTML=`<h1>${m.witch?(S.end=="win"?(S.duoSubMode=="vs"?"सर्वाइवर बच निकला!":"दोनों बच निकले!"):"चुड़ैल जीत गई!"):S.end=="win"?"आप रात की हवेली से बच निकले!<small>लेवल 1 पूरा हुआ | लेवल 2 जल्द आ रहा है...</small>":mode=="solo"?L.endMsg||"चौथे दिन चुड़ैल ने आपकी बलि दे दी!":"हवेली ने आपको रख लिया"}</h1><button onclick="location.reload()">फिर से खेलें</button>`;$("hud").style.display="none"}
 if(mode=="solo"||!host)return ren.render(scene,cam)}
 let mx=joy[0]+(keys.KeyD||0)-(keys.KeyA||0),mz=joy[1]+(keys.KeyS||0)-(keys.KeyW||0);const len=Math.max(1,Math.hypot(mx,mz));mx/=len;mz/=len;
-const moving=!L.tied&&!m.tied&&!(m.hold>0)&&!m.down&&!m.dead&&!L.hid&&!(m.witch&&G.stun>0)&&Math.hypot(mx,mz)>.1;L.sp=moving&&!L.cr&&(joy[1]<-.78||keys.ShiftLeft)?1:0;$("joy").classList.toggle("run",!!L.sp);
+const moving=!L.tied&&!m.tied&&!(m.hold>0)&&!m.down&&!m.dead&&!L.hid&&!(m.witch&&G.stun>0)&&!S.banner&&Math.hypot(mx,mz)>.1;L.sp=moving&&!L.cr&&(joy[1]<-.78||keys.ShiftLeft)?1:0;$("joy").classList.toggle("run",!!L.sp);
 if(!moving)L.v=0;if(moving){const base=L.cr?1.7:3.2,goal=L.sp?5.2:base;L.v=Math.max(base,(L.v||base)+(goal-(L.v||base))*(1-Math.exp(-7*dt)));const v=L.v*dt*(m.witch?1.06:1),c=Math.cos(L.yaw),n=Math.sin(L.yaw);move(L,(mx*c+mz*n)*v,(mz*c-mx*n)*v);
 if((step+=v)>(L.cr?2.5:1.8)){step=0;SFX.step()}}
 {const s=flightAt(L.f,L.x,L.z);if(s){const k=Math.max(0,Math.min(1,(L.z-s.a)/(s.b-s.a)));L.y=(s.lo+k)*H;if(k>.55)L.f=s.lo+1;else if(k<.45)L.f=s.lo}else L.y=L.f*H}
@@ -222,7 +222,7 @@ const[no,head,info]=task();
 if(m.down)$("tip").textContent="पकड़े गए: "+Math.ceil(m.down)+"s";else if(m.dead)$("tip").textContent="आप बाहर हो गए, अब देखिए";else if(tg&&hold)$("tip").textContent=tg[0]+" "+(hold/tg[2]*100|0)+"%";
 const rc=capId(),rq=rc&&rc!=me?P[rc]:null,H2=rq?coT("🚨 अपने दोस्तों को जाकर बचाओ!","🚨 Go and rescue your friends!"):head,I2=rq?rq.n+" · "+room(rq.f,rq.x/C,rq.z/C)+coT(" · मंज़िल "," · Floor ")+rq.f:info;loop.hint=H2+" — "+I2;if(capId()&&!cine&&!m.witch){const t=capId()==me?CAPTIVE:RESCUER;$("tip").textContent=$("tip").textContent||t;if(s-(loop.cm||0)>7){loop.cm=s;say(t)}}{const t=(mode=="solo"||S.mode4?"दिन "+S.day+"/4 · ":"")+"टास्क "+(no+1)+"/12 · ✔ "+no+"/12",k=t+H2+I2;if(!m.witch&&k!=loop.o){loop.o=k;const o=$("obj");o.textContent="";for(const[tag,x]of[["u",t],["b",H2],["span",I2]]){const e=document.createElement(tag);e.textContent=x;o.append(e)}}}
 
-if(m.witch){beacon.visible=false;const w="👹 "+coT("आप चुड़ैल हैं · दिन ","You are the Witch · Day ")+S.day+"/4"+(G.grace>0?coT(" · रुको "," · wait ")+Math.ceil(G.grace)+"s":coT(" · पकड़ो!"," · catch!"));loop.hint=w;if($("obj").textContent!==w)$("obj").textContent=w}
+if(m.witch){beacon.visible=false;const w=window.witchHud?.(no)||"👹 "+coT("आप चुड़ैल हैं · दिन ","You are the Witch · Day ")+S.day+"/4"+(G.grace>0?coT(" · रुको "," · wait ")+Math.ceil(G.grace)+"s":coT(" · पकड़ो!"," · catch!"));loop.hint=w;if($("obj").textContent!==w)$("obj").textContent=w}
 if(mapOn&&(mapT+=dt)>.2){mapT=0;drawMap()}
 draw3(m,dt)}
 const coBegin=begin;

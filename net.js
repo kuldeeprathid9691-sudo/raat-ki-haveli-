@@ -1,8 +1,8 @@
 /* net.js — PeerJS रूम, send/onData, lobby, voice chat */
 const others={};
 let duoPick="coop";
-const netSnap=t=>({t,S,P,G,mode,sub:duoPick});
-function paintPick(){const d=$("duoPick");if(!d)return;d.hidden=!(LB.on&&mode=="duo"&&!playing);[...d.children].forEach(b=>{const vs=b.dataset.sub=="vs",on=b.dataset.sub==duoPick;b.textContent=(on?"✔ ":"")+(vs?coT("दोस्त के ख़िलाफ़ खेलें (VS / चुड़ैल)","Play against your friend (VS / Witch)"):coT("दोस्तों के साथ खेलें (Co-op)","Play together (Co-op)"));b.style.border=on?"3px solid #ffd36b":"1px solid #777";b.style.opacity=on?1:.6})}
+const netSnap=t=>({t,S,P,G,mode,sub:S?.duoSubMode||duoPick});
+function paintPick(){const d=$("duoPick");if(!d)return;d.style.display=LB.on&&mode=="duo"&&!playing?"flex":"none";[...d.children].forEach(b=>{const vs=b.dataset.sub=="vs",on=b.dataset.sub==duoPick;b.textContent=(on?"✔ ":"")+(vs?coT("दोस्त के ख़िलाफ़ खेलें (VS / चुड़ैल)","Play against your friend (VS / Witch)"):coT("दोस्तों के साथ खेलें (Co-op)","Play together (Co-op)"));b.style.border=on?"3px solid #ffd36b":"1px solid #777";b.style.opacity=on?1:.6;b.disabled=!host})}
 /* ---------- NETWORK (host is authoritative) ---------- */
 const send=(m)=>(m.t=="s"&&m.G&&(m={...m,G:{...m.G,path:[],sq:[],hist:[]}}),conns).forEach(c=>{try{c.open&&!(m.t=="s"&&c.dataChannel?.bufferedAmount>65536)&&c.send(m)}catch(e){}});
 /* ---------- MULTIPLAYER START GATE + CALL FRIEND ---------- */
