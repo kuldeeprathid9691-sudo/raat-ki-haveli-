@@ -69,7 +69,7 @@ const cineL=new T.PointLight(0xffd9b0,0,14);
 scene.add(cineL);
 /* ---------- HOST: ghost AI, events ---------- */
 function noiseAt(p){if(G.lure>0||!hears(p))return;if(G.st!="chase"){G.st="investigate";G.goal={f:p.f,x:p.x,z:p.z};G.path=[]}}
-function catchP(p){catch0(p);if(mode=="solo")return;const o=Object.values(P).find(q=>q!==p&&!q.down&&!q.dead);}
+function catchP(p){if(!p||p.down||p.dead)return;catch0(p);if(mode=="solo")return;const o=Object.values(P).find(q=>q!==p&&!q.down&&!q.dead);}
 function catch0(p){if(mode=="solo"){L.gx=G.x;L.gz=G.z;p.caught=1}else{drop(Object.keys(P).find(i=>P[i]==p));p.down=60;p.f=0;p.x=15*C;p.z=7*C;p.n2=(p.n2||0)+1;emit({t:"c",m:p.n+(S.w&&Object.values(P).filter(q=>!q.witch).length<2?" पकड़ा गया! रात ख़त्म… / Caught! The night ends…":" पकड़ा गया! स्टोर रूम में बचाओ!")})}G.grace=mode=="solo"?5:8;G.goal=null;G.st="patrol";G.path=[];if(mode=="solo"){G.f=1;G.x=9*C;G.z=6*C}else{G.lure=8;G.goal={f:1,x:9*C,z:6*C}}}
 function alarm(p){if(G.lure>0)return;if(G.st!="chase")G.st="investigate";G.rush=9;G.hunt=null;G.goal={f:p.f,x:p.x,z:p.z};G.path=[]}
 function chaseK(a){const d=Math.min(99,...a.filter(p=>p.f==G.f).map(p=>Math.hypot(p.x-G.x,p.z-G.z)));return d>14?.72:d<6?1.28:1}
@@ -100,7 +100,7 @@ if(seen){if(G.st!="chase")G.path=[];G.st="chase";G.goal={f:seen.f,x:seen.x,z:see
 if(!G.bkc&&!(G.lure>0)&&!(G.grace>0)&&alive.some(p=>!p.hid&&p.f==G.f&&(sameRoom(G,p)||G.st=="chase"&&Math.hypot(p.x-G.x,p.z-G.z)<7)&&los(G,p))){G.bo=3.5;G.bkc=14}
 const rm=G.f+room(G.f,G.x/C,G.z/C);if(rm!==G.rm){G.rm=rm;G.dw=0;(G.hist||=[]).push(rm);if(G.hist.length>5)G.hist.shift()}
  if(!seen&&(G.dw=(G.dw||0)+dt)>14){G.dw=0;G.goal=null;G.st="patrol";G.path=[];G.lure=6}
- alive.forEach(p=>{const mv=p._x!=null&&Math.hypot(p.x-p._x,p.z-p._z)>.02;p._x=p.x;p._z=p.z;if(mv&&!p.hid)potStep(p);if(p.hid||!mv||G.lure>0)return;if(p.sp){if(sameRoom(G,p)||Math.hypot(p.x-G.x,p.z-G.z)<6)rush(p)}else if(!p.cr&&hears(p,3.5)&&sameRoom(G,p)&&los(G,p))noiseAt(p)});
+ alive.forEach(p=>{const mv=p._x!=null&&Math.hypot(p.x-p._x,p.z-p._z)>.02;p._x=p.x;p._z=p.z;if(mv&&!p.hid)potStep(p);if(p.hid||!mv||G.lure>0)return;if(p.sp){if(p.f==G.f&&(sameRoom(G,p)||Math.hypot(p.x-G.x,p.z-G.z)<6))rush(p)}else if(!p.cr&&hears(p,3.5)&&sameRoom(G,p)&&los(G,p))noiseAt(p)});
 if(G.st=="patrol"&&G.goal&&(G.wt=(G.wt||0)+dt)>(G.goal.f==G.f?30:60))G.goal=null;
 if(!G.goal){if(!G.sq?.length)G.sq=patrolQueue();G.goal=G.sq.shift();G.wt=0;G.wd=18;G.path=[]}
 const up=G.goal.f>G.f,lo=up?G.f:G.f-1,{x:sx,a:z0,b:z1}=SHAFT[lo]||SHAFT[0],tgt=G.goal.f==G.f?G.goal:{x:sx,z:up?z0:z1};

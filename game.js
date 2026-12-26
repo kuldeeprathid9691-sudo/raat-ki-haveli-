@@ -37,13 +37,13 @@ function act(e){host?apply(me,e):send({t:"e",e})}
 addEventListener("pointerdown",e=>{if(playing&&loop.dim&&G.bo>0&&G.bo<2.9&&e.target.closest("#hud button,#joy,canvas:not(#map)"))act({k:"snap"})},true);
 /* ---------- GAME FLOW ---------- */
 const ropes=new T.Group();
-function begin(){document.getElementById("lang").style.display="none";L.tied=mode=="solo"?10:0;if(S.w==me){L.f=1;L.x=27;L.z=18}L.pitch=mode=="solo"?-.5:0;G={f:1,x:18,z:12,st:"patrol",path:[],t:0,grace:15};build();BOXES=null;rigWires();startLoops();playing=true;setTimeout(gateStart,0);if(mode=="solo")setTimeout(setupDay,0);$("menu").style.display="none";$("hud").style.display="block";$("map").style.display="block";mapOn=1;if(mode=="solo")$("chat").style.display="none";say("स्टोर रूम से फ्यूज़ ढूँढो। आवाज़ मत करना।")}
+function begin(){document.getElementById("lang").style.display="none";L.tied=mode=="solo"?10:0;if(S.w==me){L.f=1;L.x=27;L.z=18;unclip(L,.35)}L.pitch=mode=="solo"?-.5:0;G={f:1,x:18,z:12,st:"patrol",path:[],t:0,grace:15};build();BOXES=null;rigWires();startLoops();playing=true;setTimeout(gateStart,0);if(mode=="solo")setTimeout(setupDay,0);$("menu").style.display="none";$("hud").style.display="block";$("map").style.display="block";mapOn=1;if(mode=="solo")$("chat").style.display="none";say("स्टोर रूम से फ्यूज़ ढूँढो। आवाज़ मत करना।")}
 document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{audio();nick=coNick();if(peer)peer.destroy();conns=[];for(const k in vcCalls)delete vcCalls[k];const m=b.dataset.m;
 if(m=="solo"){mode="solo";host=true;me="solo";P={solo:player(nick)};S=newState();begin()}else{mode=m;net(m!="join")}});
-$("start").onclick=()=>{if(playing)return;readyS.clear();S=newState();S.mode4=1;window.rescue=0;{const vs=mode=="duo"&&duoPick=="vs",w=vs?Object.keys(P).find(i=>i!=me):Object.keys(P)[2];if((vs||window.witch)&&w){S.w=w;Object.assign(P[w],{witch:1,f:1,x:27,z:18})}window.witch=0}S.duoSubMode=S.w?"vs":"coop";coCaptive();G=spawnG();send(netSnap("go"));begin()};
+$("start").onclick=()=>{if(playing)return;readyS.clear();S=newState();S.mode4=1;window.rescue=0;{const vs=mode=="duo"&&duoPick=="vs",w=vs?Object.keys(P).find(i=>i!=me):Object.keys(P)[2];if((vs||window.witch)&&w){S.w=w;Object.assign(P[w],{witch:1,f:1,x:27,z:18})}window.witch=0}S.duoSubMode=S.w?"vs":"coop";coCaptive();G=spawnG();window.duoStart?.();send(netSnap("go"));begin()};
 /* ---------- INTERACTION ---------- */
 const spawnG=()=>({f:1,x:S.w?27:18,z:S.w?18:12,st:"patrol",path:[],t:0,grace:15});
-const snapL=p=>{L.f=p.f;L.x=p.x;L.z=p.z;L.y=p.f*H;L.hid=null};
+const snapL=p=>{L.f=p.f;L.x=p.x;L.z=p.z;L.y=p.f*H;L.hid=null;unclip(L,.35)};
 const doorKey=()=>Object.keys(DOORS).find(k=>{const d=DOORS[k],dx=d.x-L.x,dz=d.z-L.z,n=Math.hypot(dx,dz);return d.f==L.f&&n<3&&(n<.8||(-Math.sin(L.yaw)*dx-Math.cos(L.yaw)*dz)/n>.5)});
 const face=(x,z)=>{const dx=x*C-L.x,dz=z*C-L.z,n=Math.hypot(dx,dz);return n<.5||(-Math.sin(L.yaw)*dx-Math.cos(L.yaw)*dz)/n>.6};
 function target(){if(!S||!P[me]||P[me].tied)return null;if(P[me].witch){const h=Object.keys(P).find(i=>i!=me&&P[i].hid&&!P[i].down&&P[i].f==L.f&&Math.hypot(P[i].x-L.x,P[i].z-L.z)<2.5);if(h)return["अलमारी से खींचो",()=>act({k:"pull",id:h})];const dk=doorKey();return dk?[shut(dk)?"दरवाज़ा तोड़ो":"दरवाज़ा बंद करो",()=>{const b=shut(dk);act({k:"door",d:dk});b?smash():SFX.creak()}]:null}const t=target0();if(L.hid)return t;
@@ -230,6 +230,5 @@ begin=function(){L.hid=null;lp=null;LB.on=false;coPlaced=false;document.getEleme
 snapL(P[me]);Object.assign(L,{yaw:P[me].yaw||0,pitch:0,tied:0,stage:""});unclip(L,.35);G=spawnG();ch.style.display=mode=="group"?"":"none";
 if(mode=="group")["मदद करो!","इधर आओ","छुप जाओ!","चाबी मिल गई"].forEach(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{const m={t:"c",m:nick+": "+t};host?emit(m):send(m)};ch.append(b)});vcJoin()};
 let coPlaced=false,coKid=30;
-{const b=document.getElementById("start"),old=b.onclick;b.onclick=e=>{const ids=Object.keys(P);if(mode=="duo"&&ids[1]&&window.rescue)Object.assign(P[ids[1]],{tied:1,f:1,x:27,z:18});old.call(b,e)}}
 requestAnimationFrame(loop);
 initControlsUI();

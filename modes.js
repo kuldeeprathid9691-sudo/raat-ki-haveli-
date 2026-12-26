@@ -1,5 +1,5 @@
 /* modes.js — Solo / Duo / Group / VS के नियम */
-function dayRule(all){if(!S.mode4||S.day>=4){S.end="lose";return}S.day++;delete S.endT;(S.traps||={}).cd={};for(const p of all){p.dead=p.down=p.tied=p.pull=0;p.hid=null;p.n2=(p.n2||0)+1;p.f=0;p.x=2.5*C;p.z=11*C;if(p.witch){p.f=1;p.x=27;p.z=18}}coCaptive();S.kid=null;G={f:1,x:27,z:18,st:"patrol",path:[],t:0,grace:S.w?30:20};emit({t:"c",m:"दिन "+S.day+"/4 / Day "+S.day+"/4"})}
+function dayRule(all){if(!S.mode4||S.day>=4){S.end="lose";return}S.day++;delete S.endT;(S.traps||={}).cd={};for(const p of all){p.dead=p.down=p.tied=p.pull=0;p.hid=null;p.n2=(p.n2||0)+1;if(mode!="duo"){p.f=0;p.x=2.5*C;p.z=11*C}if(p.witch){p.f=1;p.x=27;p.z=18}}coCaptive();S.kid=null;G={f:1,x:27,z:18,st:"patrol",path:[],t:0,grace:S.w?30:20};emit({t:"c",m:"दिन "+S.day+"/4 / Day "+S.day+"/4"})}
 let feet=null,bits=[];
 function setupDay(){release0();clearProp();ropes.clear();HND.length=ROPE.length=LOOSE.length=0;struggle=0;bits=[];const d=S.day;L.stage=d==2?"hang":d==3?"cot":"";L.drop=0;L.doom=0;L.tied=d==2||d==1?10:d==3?1:0;L.pitch=d==1?-.5:0;L.clock=300;shk=0;
 S.kid=null;prop=new T.Group();prop.position.set(L.x,0,L.z);scene.add(prop);const lamp=new T.PointLight(0xffd8b0,.8,6);lamp.position.set(.6,2.4,.3);prop.add(lamp);
