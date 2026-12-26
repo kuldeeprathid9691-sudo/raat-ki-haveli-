@@ -20,7 +20,7 @@ MAP[f].forEach((row,z)=>[...row].forEach((c,x)=>{const door=DOORS[f+","+x+","+z]
 g.textAlign="center";g.textBaseline="middle";g.font="7px sans-serif";g.fillStyle="#fff";
 if(f<2){[2,8.5,15].forEach((x,c)=>[2,6.5,11].forEach((z,w)=>g.fillText(NAMES[f][w*3+c],x*10+5,z*10+5,c==1?40:30)));[[5,"बायाँ गलियारा"],[12,"दायाँ गलियारा"]].forEach(([x,t])=>{g.save();g.translate(x*10+5,65);g.rotate(-Math.PI/2);g.fillText(t,0,0,80);g.restore()})}else g.fillText("खुली छत",90,30);
 g.fillStyle="#000";g.fillText("S",165,125);if(!f){g.fillText("G",75,135);g.fillStyle="#ffd24a";g.fillText("मुख्य गेट",75,125,40)}
-const q=aim(),m=[q[1],q[2]];if(!P?.[me]?.witch)dot(m[0],m[1],"#ff0",4+Math.sin(performance.now()/150));dot(L.x/C,L.z/C,"#0f0",4);if(G.f==f)dot(G.x/C,G.z/C,"#f22",4)}
+const q=aim(),m=[q[1],q[2]];if(!P?.[me]?.witch)dot(m[0],m[1],"#ff0",4+Math.sin(performance.now()/150));dot(L.x/C,L.z/C,"#0f0",4);if(!P?.[me]?.witch&&G.f==f&&Math.hypot(G.x-L.x,G.z-L.z)<12&&performance.now()%600<300)dot(G.x/C,G.z/C,"#f22",3)}
 {const s1=document.getElementById("s1"),pl=document.getElementById("play"),inp=document.getElementById("nick"),box_=coEl("div","prof",null||document.getElementById("menu")),h=coEl("b","ph",box_),sv=coEl("button","psave",box_),info=coEl("div","pinfo",box_);
 const bd_=coEl("button","pbadge",box_);let editing=!coName;bd_.onclick=()=>{editing=true;show();inp.focus()};box_.parentNode.prepend(box_);s1.style.textAlign="center";box_.insertBefore(inp,sv);inp.value=coName;
 const show=()=>{box_.classList.toggle("mini",!editing);bd_.textContent="👤 "+coName;h.textContent=coT("प्रोफ़ाइल","Profile");sv.textContent=coT("सेव","Save");info.textContent=coName?coT("सेव किया नाम: ","Saved name: ")+coName:coT("अपना नाम लिखकर सेव करो","Type your name and save")};show();redraw.push(show);
@@ -120,5 +120,5 @@ const tip=()=>{for(const k in tips){$(k).title=coT(...tips[k]);$(k).setAttribute
 redraw.push(()=>{if(cz.classList.contains("on"))drawBar()});applyCtl();
 try{const k=JSON.parse(sessionStorage.getItem("rkh_keep"));sessionStorage.removeItem("rkh_keep");if(k){if(k.l!=LANG)$("lang").click();if(k.w){wide=true;resize()}}}catch(e){}
 }
-;{let last;setInterval(()=>{if(!playing){last=null;return}if(!S||mode=="solo"||window.gated||S.end||S.w==me)return;const t=task();if(t[0]!==last){const a=last;last=t[0];setTimeout(()=>say((a!=null?"✔ मिशन पूरा! ":"")+"मिशन "+(t[0]+1)+"/12: "+t[1]),a!=null?0:4000)}},800)}
+;{let last;setInterval(()=>{if(!playing){last=null;return}if(!S||mode=="solo"||window.gated||S.end||S.w==me)return;const t=task();if(t[0]!==last){const a=last;last=t[0];if(a!=null)say("✔ मिशन पूरा!")}},800)}
 }
