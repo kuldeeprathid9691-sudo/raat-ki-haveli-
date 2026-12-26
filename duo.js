@@ -9,7 +9,7 @@ const cap0=coCaptive; coCaptive=function(){if(mode=="duo"&&(S.w||(S.day||1)!=1))
 const cd0=coDay; coDay=function(){if(mode!="duo")return cd0();clearProp();L.tied=0;L.stage="";L.drop=L.doom=0;L.clock=1e9};
 
 /* शुरुआत: game.js का start इसे snapshot भेजने से पहले बुलाता है */
-window.duoStart=()=>{if(mode!="duo")return;Object.assign(S,{catches:0,bhasmaUsedDay:0,drag:null,t4:300,bo:0});S.locked=!S.w&&vals().some(p=>p.tied)?1:0;S.wc=0;S.banner={k:"day",d:1,t:3.5}};
+window.duoStart=()=>{if(mode!="duo")return;Object.assign(S,{catches:0,bhasmaUsedDay:0,drag:null,bo:0});S.locked=!S.w&&vals().some(p=>p.tied)?1:0;S.wc=0;S.banner={k:"day",d:1,t:3.5}};
 
 /* दिन 2-4: हर दिन अलग कमरे [floor,x,z] */
 const SP={2:[[0,2,2],[1,15,11]],3:[[2,2,2],[0,15,5]],4:[[1,2,2],[2,15,11]]};
@@ -23,7 +23,7 @@ const dr0=dayRule; dayRule=function(all,force){if(mode!="duo")return dr0(all);if
 const nextDay_=()=>{const all=vals();dr0(all);if(S.end)return;
  S.catches=0;S.drag=null;S.kid=null;delete G.inactive;
  hum().forEach((p,i)=>{const[f,x,z]=SP[S.day][i%2];Object.assign(p,safe(f,x,z),{tied:0,down:0,hid:null});unclip(p,.35)});
- if(S.day==4)S.t4=300};
+ S.bq=0;S.gone=0};
 
 /* पकड़: घसीटना + गिनती + साथ में पकड़ */
 const c0=catch0; catch0=function(p){if(mode!="duo")return c0(p);if(!host||p.down||p.dead)return;
@@ -46,10 +46,14 @@ const ai1=ai; ai=function(dt){if(mode!="duo"||!S||!G||window.gated)return ai1(dt
   if(b.k=="free"){delete G.inactive;Object.assign(G,{grace:6,st:"patrol",path:[],goal:null})}
   return}
  if(S.locked){if(vals().some(p=>p.tied))return;S.locked=0;S.banner={k:"free",t:3};S.bo=(S.bo||0)+1;msg("चुड़ैल आज़ाद हो गई!","The witch is free!");return}
- if(S.day==4&&!S.end&&(S.t4=(S.t4??300)-dt)<=0){S.end="lose";return}
  const d=S.drag,p=d&&P[d.id];
  const roam=()=>{ai1(dt);if(!S.w&&!S.banner)unstuck(dt)};
+ if(S.gone>0){S.gone-=dt;G.grace=6;G.path=[];G.goal=null;return}
  if(!d)return roam();
+ if(!S.w){if(!p||!p.down||p.dead){S.drag=null;return roam()}
+  p.down=60;S.cy=((S.cy||0)+dt)%7;
+  if(S.cy<4.5){roam();if(S.drag!==d)return}
+  Object.assign(p,{f:G.f,y:G.y??G.f*H,x:G.x-Math.sin(G.ry||0)*1.1,z:G.z-Math.cos(G.ry||0)*1.1});return}
  if(!p||!p.down||p.dead){S.drag=null;return roam()}
  if(S.w){ai1(dt);if(S.drag!==d)return;const w=P[S.w];if(w)Object.assign(p,{f:w.f,x:w.x+Math.sin(w.yaw)*1.1,z:w.z+Math.cos(w.yaw)*1.1})}
  else{if(!d.path)d.path=path(p.f,p,{x:15*C,z:7*C}).map(q=>({x:q.x,z:q.z}));
@@ -83,11 +87,11 @@ bh.onpointerdown=e=>{e.preventDefault();act({k:"bhasma"})};su.onpointerdown=e=>{
 const show=(e,on,t)=>{e.style.display=on?"block":"none";if(on&&e.textContent!=t)e.textContent=t};
 setInterval(()=>{const on=playing&&duo()&&P[me],w=on&&S.w==me,v=on&&downId(),help=v&&v!=me&&!w&&!P[me].down;
  if(!on){top=false;seenBo=0;[bh,su,tv,mon].forEach(e=>show(e,false));return}
- show(bh,help&&S.catches==1&&S.bhasmaUsedDay!=S.day,coT("🔥 भस्म फेंको","🔥 Use bhasma"));
- show(su,v&&!w&&S.catches>=2&&(help||hum().every(h=>h.down)),coT("🏳 सरेंडर","🏳 Surrender"));
+ show(bh,S.w&&help&&S.catches==1&&S.bhasmaUsedDay!=S.day,coT("🔥 भस्म फेंको","🔥 Use bhasma"));
+ show(su,S.w&&v&&!w&&S.catches>=2&&(help||hum().every(h=>h.down)),coT("🏳 सरेंडर","🏳 Surrender"));
  show(tv,w,top?coT("👁 सामने से देखो","👁 First person"):coT("🗺 ऊपर से देखो","🗺 Top view"));
- const q=v&&P[v],t4=S.day==4&&S.t4>0?"⏳ "+Math.ceil(S.t4)+"s\n":"";
- show(mon,help||t4,t4+(help?"📡 "+q.n+"\n"+coT("मंज़िल ","Floor ")+q.f+" · "+room(q.f,q.x/C,q.z/C)+"\n"+(S.drag?coT("घसीटा जा रहा है","Being dragged"):coT("पकड़ा हुआ","Held"))+" · "+Math.ceil(q.down)+"s":""));
+ const q=v&&P[v],t4="";
+ show(mon,S.w&&(help||t4),t4+(help?"📡 "+q.n+"\n"+coT("मंज़िल ","Floor ")+q.f+" · "+room(q.f,q.x/C,q.z/C)+"\n"+(S.drag?coT("घसीटा जा रहा है","Being dragged"):coT("पकड़ा हुआ","Held"))+" · "+Math.ceil(q.down)+"s":""));
  if((S.bo||0)>seenBo){seenBo=S.bo;navigator.vibrate?.([300,100,300]);SFX.shriek();[0,250,450,800].forEach((t,i)=>later(()=>flash("#000",i%2?0:1),t));later(()=>flash("",0),1100)}
 },150);
 
@@ -118,4 +122,47 @@ ren.render=function(sc_,c){const m=duo()&&P[me],drag=m&&playing&&S.drag?.id==me&
  else{cam.position.set(L.x,y+12,L.z+.01);cam.lookAt(L.x,y,L.z);cam.near=12-2.4;duoAmb.intensity=.7;if(fog){if(far)fog.far=60;if(den!=null)fog.density=0}}
  cam.updateProjectionMatrix();r0(sc_,c)
  }finally{ghost.visible=gv;cam.near=near;duoAmb.intensity=0;ren.toneMappingExposure=expo;if(body)body.g.visible=false;if(fog){if(far!=null)fog.far=far;if(den!=null)fog.density=den}cam.updateProjectionMatrix()}};
+}
+
+/* Duo Co-op: अलग मिशन + भस्म की खोज */
+{
+const coop=()=>mode=="duo"&&S&&P&&!S.w;
+const OWN=[["fuse","oil","power","P","d2","L","d4","doll","old","B","cutter","sindoor"],["br","lamp","gangajal","A","master","d5","V","amulet","ritual"]];
+const slot=id=>Object.keys(P).indexOf(id);
+const mine=(id,k)=>!OWN[1-slot(id)]?.includes(k);
+const keyOf=(id,e)=>["get","pick","take"].includes(e.k)?e.i:e.k=="use"?S.hand[id]:e.k=="code"?e.d:e.k;
+const STEP=[["हवन की राख",0,8,1],["कपूर",0,2,2],["लोबान",1,14,7],["भस्म तैयार करो",0,8,3]];
+const spot=i=>{const[n,f,x,z]=STEP[i];for(let r=0;r<6;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const X=(x+a*.5)*C,Z=(z+b*.5)*C;if(free(f,X,Z,.45))return{n,f,x:X,z:Z}}return{n,f,x:x*C,z:z*C}};
+const victim=()=>S.drag&&P[S.drag.id]?.down?S.drag.id:null;
+const near=(a,b,r)=>a.f==b.f&&Math.hypot(a.x-b.x,a.z-b.z)<r;
+const c1=catch0;catch0=function(p){const had=S.drag;c1(p);if(coop()&&!had){S.bq=0;S.cy=0}};
+const a1=apply;apply=function(id,e){if(!coop())return a1(id,e);const p=P[id],v=victim();
+ if(e.k=="rev"||e.k=="bhasma"||e.k=="sur")return;
+ if(e.k=="bq"){if(v&&v!=id&&!p.down&&S.bq==e.i&&near(p,spot(e.i),3))S.bq++;return}
+ if(e.k=="bt"){if(!v||v==id||p.down||S.bq<STEP.length||!near(p,G,6))return;
+  if(S.cy<4.5){emit({t:"c",m:"ग़लत समय! चुड़ैल ने हमला किया!"});catch0(p);return}
+  const q=P[v];Object.assign(q,safeAt(q),{down:0});q.n2=(q.n2||0)+1;S.drag=null;S.catches=0;S.bq=0;S.gone=15;delete S.endT;S.bo=(S.bo||0)+1;
+  Object.assign(G,{f:(q.f+1)%3,x:15*C,z:5*C,path:[],goal:null,st:"patrol",drag:null,hunt:null});delete G.climb;delete G.y;
+  emit({t:"c",m:"🔥 भस्म लगी! चुड़ैल गायब हो गई, दोस्त आज़ाद!"});return}
+ const k=keyOf(id,e);if(k&&!mine(id,k)){emit({t:"c",m:p.n+": यह दोस्त का मिशन है, वही पूरा करेगा"});return}
+ return a1(id,e)};
+const safeAt=q=>{for(let r=0;r<8;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const x=q.x+a*.5,z=q.z+b*.5;if(free(q.f,x,z,.45))return{f:q.f,x,z,y:q.f*H}}return{f:0,x:2.5*C,z:11*C,y:0}};
+const t1=target;target=function(){if(!coop()||!P[me])return t1();const m=P[me],v=victim();
+ if(v&&v!=me&&!m.down&&!L.hid){const i=S.bq||0;
+  if(i>=STEP.length&&near(L,G,6))return["🔥 भस्म फेंको"+(S.cy>=4.5?" (अभी!)":" (रुको)"),()=>act({k:"bt"})];
+  if(i<STEP.length&&near(L,spot(i),3))return["उठाओ: "+STEP[i][0],()=>act({k:"bq",i}),3]}
+ const t=t1();if(t&&t[0].startsWith("दबाए रखो, बचाओ"))return null;
+ if(t&&t[0].includes("अनुष्ठान")&&!mine(me,"ritual"))return["यह दोस्त का मिशन है",()=>{}];return t};
+/* हर खिलाड़ी को अपना अगला मिशन */
+const LIST=[[0,()=>S.power,"जनरेटर चालू करो",[0,15,5]],[1,()=>Object.keys(S.br).length,"कमज़ोर दीवार तोड़ो",[0,2,4]],[0,()=>S.P,"पूजा घर के तख्ते तोड़ो",[0,6,2]],[1,()=>S.got.lamp&&S.got.gangajal,"दीया और गंगाजल गेट पर लगाओ",[0,7,12]],[0,()=>S.L&&S.got.d4,"लाइब्रेरी खोलो, डायरी 5 लो",[1,4,7]],[1,()=>S.A&&S.got.master,"अटारी खोलो, तांबे की चाबी लगाओ",[1,10,9]],[0,()=>S.got.doll,"गुड़िया मंदिर पर रखो",[0,7,1]],[1,()=>S.V&&S.got.amulet,"डायरी 6 लो, वोल्ट खोलकर माला लगाओ",[0,13,2]],[0,()=>S.B&&S.got.cutter&&S.got.sindoor,"छत खोलो, कटर और सिंदूर लगाओ",[1,4,11]],[1,()=>S.ritual,"छत पर अनुष्ठान करो",[2,9,8]]];
+const k1=task;task=function(){const r=k1();if(!coop()||!S.R||r[0]>=11)return r;const x=LIST.find(a=>a[0]==slot(me)&&!a[1]());
+ return x?[r[0],"आपका मिशन: "+x[2],"यह सिर्फ़ आप पूरा कर सकते हैं",x[3]]:[r[0],"आपके मिशन पूरे","दोस्त का साथ दो",r[3]]};
+const orb=new T.Mesh(new T.SphereGeometry(.22,12,10),new T.MeshBasicMaterial({color:0xff9a20,fog:false}));scene.add(orb);
+const info=document.createElement("div");info.style.cssText="position:absolute;left:8px;top:46%;z-index:8;padding:6px 10px;background:#000c;color:#ffd36b;border-radius:10px;font-size:13px;white-space:pre-line;pointer-events:none;display:none";$("hud").append(info);
+setInterval(()=>{const on=playing&&coop()&&P[me],v=on&&victim(),help=v&&v!=me&&!P[me].down,i=on?S.bq||0:0;
+ orb.visible=!!(help&&i<STEP.length);info.style.display=help?"block":"none";
+ if(on&&S.gone>0)ghost.visible=false;if(!help)return;
+ if(i<STEP.length){const s=spot(i);orb.position.set(s.x,s.f*H+1,s.z);info.textContent="भस्म "+i+"/"+STEP.length+"\nअगला: "+s.n+"\nमंज़िल "+s.f+" · "+room(s.f,s.x/C,s.z/C)}
+ else info.textContent="भस्म तैयार! चुड़ैल के पास जाओ\n"+(S.cy>=4.5?"⚡ अभी फेंको!":"रुको, वह रुके तब फेंकना")},100);
+const r1=ren.render.bind(ren);ren.render=(s,c)=>{const hide=playing&&coop()&&S.gone>0&&s===scene&&c===cam;if(hide)ghost.visible=false;r1(s,c)};
 }

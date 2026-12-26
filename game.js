@@ -37,7 +37,7 @@ function act(e){host?apply(me,e):send({t:"e",e})}
 addEventListener("pointerdown",e=>{if(playing&&loop.dim&&G.bo>0&&G.bo<2.9&&e.target.closest("#hud button,#joy,canvas:not(#map)"))act({k:"snap"})},true);
 /* ---------- GAME FLOW ---------- */
 const ropes=new T.Group();
-function begin(){document.getElementById("lang").style.display="none";L.tied=mode=="solo"?10:0;if(S.w==me){L.f=1;L.x=27;L.z=18;unclip(L,.35)}L.pitch=mode=="solo"?-.5:0;G={f:1,x:18,z:12,st:"patrol",path:[],t:0,grace:15};build();BOXES=null;rigWires();startLoops();playing=true;setTimeout(gateStart,0);if(mode=="solo")setTimeout(setupDay,0);$("menu").style.display="none";$("hud").style.display="block";$("map").style.display="block";mapOn=1;if(mode=="solo")$("chat").style.display="none";say("स्टोर रूम से फ्यूज़ ढूँढो। आवाज़ मत करना।")}
+function begin(){document.getElementById("lang").style.display="none";L.tied=mode=="solo"?10:0;if(S.w==me){L.f=1;L.x=27;L.z=18;unclip(L,.35)}L.pitch=mode=="solo"?-.5:0;G={f:1,x:18,z:12,st:"patrol",path:[],t:0,grace:15};build();BOXES=null;rigWires();startLoops();playing=true;setTimeout(gateStart,0);if(mode=="solo")setTimeout(setupDay,0);$("menu").style.display="none";$("hud").style.display="block";$("map").style.display="block";mapOn=1;if(mode=="solo")$("chat").style.display="none";say("कमरे की चाबी ढूँढो। आवाज़ मत करना।")}
 document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{audio();nick=coNick();if(peer)peer.destroy();conns=[];for(const k in vcCalls)delete vcCalls[k];const m=b.dataset.m;
 if(m=="solo"){mode="solo";host=true;me="solo";P={solo:player(nick)};S=newState();begin()}else{mode=m;net(m!="join")}});
 $("start").onclick=()=>{if(playing)return;readyS.clear();S=newState();S.mode4=1;window.rescue=0;{const vs=mode=="duo"&&duoPick=="vs",w=vs?Object.keys(P).find(i=>i!=me):Object.keys(P)[2];if((vs||window.witch)&&w){S.w=w;Object.assign(P[w],{witch:1,f:1,x:27,z:18})}window.witch=0}S.duoSubMode=S.w?"vs":"coop";coCaptive();G=spawnG();window.duoStart?.();send(netSnap("go"));begin()};
@@ -219,7 +219,7 @@ const k=x=>S.got[x]?"✔":"✘";
 const[no,head,info]=task();
 {const t=tg?tg[0]:"",w=["बाहर निकलो","छुपो","दरवाज़ा खोलो","खोलो","बंद करो","उठाओ","तोड़ो","चालू करो","लगाओ"].find(x=>t.includes(x)),n=t.includes("दरवाज़ा बंद")?"बंद करो":w||"इस्तेमाल",b=$("bi");if(b._k!==n){b._k=n;b.textContent=n}b.style.opacity=tg?1:.45;const q=$("b2"),x=!L.hid&&tg?.alt;q.style.display=x?"block":"none";if(x&&q._k!==x[0]){q._k=x[0];q.textContent=x[0]}}
  $("tip").textContent=tg?tg[0]:L.held?"फेंको दबाकर ध्यान भटकाओ":"";
-if(m.down)$("tip").textContent="पकड़े गए: "+Math.ceil(m.down)+"s";else if(m.dead)$("tip").textContent="आप बाहर हो गए, अब देखिए";else if(tg&&hold)$("tip").textContent=tg[0]+" "+(hold/tg[2]*100|0)+"%";
+if(m.down)$("tip").textContent=mode=="duo"&&!S.w?"पकड़े गए! दोस्त भस्म लेकर आएगा":"पकड़े गए: "+Math.ceil(m.down)+"s";else if(m.dead)$("tip").textContent="आप बाहर हो गए, अब देखिए";else if(tg&&hold)$("tip").textContent=tg[0]+" "+(hold/tg[2]*100|0)+"%";
 const rc=capId(),rq=rc&&rc!=me?P[rc]:null,H2=rq?coT("🚨 अपने दोस्तों को जाकर बचाओ!","🚨 Go and rescue your friends!"):head,I2=rq?rq.n+" · "+room(rq.f,rq.x/C,rq.z/C)+coT(" · मंज़िल "," · Floor ")+rq.f:info;loop.hint=H2+" — "+I2;if(capId()&&!cine&&!m.witch){const t=capId()==me?CAPTIVE:RESCUER;$("tip").textContent=$("tip").textContent||t;if(s-(loop.cm||0)>7){loop.cm=s;say(t)}}{const t=(mode=="solo"||S.mode4?"दिन "+S.day+"/4 · ":"")+"टास्क "+(no+1)+"/12 · ✔ "+no+"/12",k=t+H2+I2;if(!m.witch&&k!=loop.o){loop.o=k;const o=$("obj");o.textContent="";for(const[tag,x]of[["u",t],["b",H2],["span",I2]]){const e=document.createElement(tag);e.textContent=x;o.append(e)}}}
 
 if(m.witch){beacon.visible=false;const w=window.witchHud?.(no)||"👹 "+coT("आप चुड़ैल हैं · दिन ","You are the Witch · Day ")+S.day+"/4"+(G.grace>0?coT(" · रुको "," · wait ")+Math.ceil(G.grace)+"s":coT(" · पकड़ो!"," · catch!"));loop.hint=w;if($("obj").textContent!==w)$("obj").textContent=w}
@@ -232,3 +232,8 @@ if(mode=="group")["मदद करो!","इधर आओ","छुप जाओ
 let coPlaced=false,coKid=30;
 requestAnimationFrame(loop);
 initControlsUI();
+
+/* सातों डायरी पढ़ने पर सच */
+let truthSeen=false;
+setInterval(()=>{if(truthSeen||!playing||!S||cine||$("pad").style.display=="flex"||![0,1,2,3,4,5,6].every(i=>S.got["d"+i]))return;truthSeen=true;
+modal(coT("हवेली का सच","The truth"),coT("दुल्हन का नाम इस हवेली से मिटा दिया गया था। रुद्र ने उसे और उसकी बच्ची को दीवारों के पीछे क़ैद किया और गाँव से कहा कि वह भाग गई।\n\nवह शिकार नहीं, अपनी बच्ची को ढूँढती है। हर आने वाले में उसे रुद्र दिखता है।","The bride's name was erased from this house. Rudra walled her in with her child and told the village she had fled.\n\nShe is not hunting; she is searching for her child. In every visitor she sees Rudra."))},1000);

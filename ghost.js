@@ -296,7 +296,7 @@ if(L.drop>0){L.drop-=dt;const k=Math.max(0,L.drop/.7);cam.position.y=L.f*H+1.7+.
 if(L.stage=="cot"||L.stage=="unlock"){cam.position.set(L.x,L.f*H+1.85,L.z-.88);cam.rotation.set(-.58+L.pitch*.4,L.yaw,0)}
 if(L.tied){const v=new T.Vector3();cam.getWorldDirection(v);cineL.position.copy(cam.position);cineL.intensity=1.2}
 if(L.stage=="unlock"&&(L.doom-=dt)<=0){L.tied=0;L.stage="";L.yaw=0;clearProp()}
-if(mode=="solo"&&S.day==4){const a=Math.ceil(L.clock);if((L.clock-=dt)<=0)startCatch(P[me]);else if(a%30==0&&a!=Math.ceil(L.clock))say("बचा समय: "+a+" सेकंड")}}
+}
 function dragStart(){release0();L.clock=1e9;clearProp();syncHide();cine=7.5;cineT=999;SFX.shriek();const T3=[[15,5],[2.5,11],[15,11],[2,2],[8,7]];if(S.day<3)[T3[0],T3[1]]=[T3[1],T3[0]];let pts=[],best=-1;for(const[x,z]of T3){const q=[{x:L.x,z:L.z},...path(L.f,L,{x:x*C,z:z*C})],n=q.reduce((n,p,i)=>i?n+Math.hypot(p.x-q[i-1].x,p.z-q[i-1].z):0,0);if(n>best){best=n;pts=q}if(n>=10)break}if(pts.length<2)pts.push({x:L.x,z:L.z+4});sc={t:0,n:0,d:0,pts,beat:0}}
 function along(pts,d){for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],l=Math.hypot(b.x-a.x,b.z-a.z);if(d<=l||i==pts.length-1){const k=l?d/l:0;return{x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k}}d-=l}}
 function dragScene(dt,m){const t=sc.t,y=L.f*H,dark=$("dark"),len=sc.pts.reduce((n,p,i,a)=>i?n+Math.hypot(p.x-a[i-1].x,p.z-a[i-1].z):0,0),end=Math.min(14,Math.max(0,len-1.8));
@@ -337,7 +337,7 @@ if(cineT<=0){const c=cine;cine=0;resetCutsceneState();$("dlg").textContent="";if
 const fxOut=(dt,s)=>{FOG.forEach((f,i)=>{f.position.x+=dt*(.25+i%3*.15);if(f.position.x>42)f.position.x=0});LAMP.forEach(l=>l.intensity=.9+R()*.6)};
 /* walking players */
 function crew(){while(CREW.children.length)CREW.remove(CREW.children[0]);const n=mode=="solo"?1:mode=="duo"?2:3,X={1:[0],2:[-.6,.6],3:[-.9,0,.9]}[n];
-X.forEach((x,i)=>{const g=new T.Group(),c=[0x8a3b2e,0x2e5a8a,0x3e7a4a,0x8a7a2e][i],limb=(px,py,h,w,col)=>{const q=new T.Group();q.position.set(px,py,0);bx(q,w,h,w,col,0,-h/2,0);g.add(q);return q};
+X.forEach((x,i)=>{const g=new T.Group(),c=[0x8a3b2e,0x2e5a8a,0x3e7a4a][i],limb=(px,py,h,w,col)=>{const q=new T.Group();q.position.set(px,py,0);bx(q,w,h,w,col,0,-h/2,0);g.add(q);return q};
 bx(g,.46,.68,.27,c,0,1.16,0);add(g,new T.SphereGeometry(.19,12,10),0xc99a74,0,1.71,0);add(g,new T.SphereGeometry(.2,12,8,0,7,0,1.7),0x120c08,0,1.74,.02);
 g.userData={x,o:i%2*.6,leg:[limb(-.13,.83,.83,.18,0x232733),limb(.13,.83,.83,.18,0x232733)],arm:[limb(-.31,1.45,.66,.13,c),limb(.31,1.45,.66,.13,c)]};
 if(!i){const k=new T.Mesh(new T.ConeGeometry(.9,4,16,1,true),new T.MeshBasicMaterial({color:0xffe6b0,transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}));k.rotation.x=Math.PI/2;k.position.set(.31,1.05,-2.3);g.add(k)}

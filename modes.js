@@ -9,7 +9,7 @@ if(d==2){L.yaw=0;feet=new T.Group();prop.add(feet);[-1,1].forEach(i=>{const a=V(
 for(let t=0;t<5;t++)ring(.115,.022,0xc2a366,0,2.98+t*.04,-.69,1.25);for(let t=0;t<5;t++){const o=cy(prop,.012,.012,.85,0xb89458,(t-2)*.018,3.52,-.71+(t%2)*.02);piece3(o)}bx(prop,2,.16,.16,0x3a2410,0,3.9,-.73);say("पाताल चाबी के बिना तीसरी रात भारी पड़ेगी...")}
 if(d==3){L.yaw=Math.PI;cot(prop);limb(prop,V(0,1.26,-.55),V(0,1.24,.02),.17,.15,ml(0x8a7a60));[-1,1].forEach(i=>{const w=V(i*.6,1.24,-.12),f=V(i*.45,1.24,.82);limb(prop,V(i*.19,1.27,-.5),V(i*.42,1.23,-.34),.06,.045);limb(prop,V(i*.42,1.23,-.34),w,.045,.028);limb(prop,w,V(i*.68,1.24,-.06),.04,.02);limb(prop,V(i*.1,1.25,.02),V(i*.28,1.23,.42),.09,.06,ml(0x2a3448));limb(prop,V(i*.28,1.23,.42),f,.06,.036);limb(prop,f,V(i*.47,1.38,.9),.042,.03);
 [[w,i*.8,-.6],[f,i*.8,1]].forEach(([p,x,z])=>{ring(.06,.022,0x70747a,p.x,p.y+.01,p.z);chain([p.x,p.y+.03,p.z],[x,1.2,z])})});chain([-.8,1.3,.05],[.8,1.3,.05]);piece3(bx(prop,.16,.14,.08,0xc9962a,0,1.42,.05));piece3(to(prop,.055,.015,0xaab0b8,0,1.51,.05))}
-if(d==4){clearProp();say("आख़िरी दिन! 5 मिनट में हवेली से निकलो।")}}
+if(d==4){clearProp();say("आख़िरी दिन! इस बार पकड़े गए तो बचना मुश्किल है।")}}
 function freed(){if(L.stage=="hang"){L.tied=0;L.drop=.7;L.pitch=0;struggle=0;feet=null;clearProp()}else{clearProp();say("रस्सी टूट गई! अब भागो।")}}
 function special(){if(L.stage=="unlock"||L.stage=="fail")return;
 if(L.stage=="hang"){L.tied=Math.max(0,L.tied-1);struggle=.45;shk=.9;noise(.2,600,.4);tone(110,.22,.2,"sawtooth",290);if(bits.length)fling(bits.pop());if(L.tied<=0){bits.splice(0).forEach(fling);freed()}return}
