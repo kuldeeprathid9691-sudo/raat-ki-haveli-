@@ -1,4 +1,4 @@
-/* extra.js — सेटिंग, दिशा वाली आवाज़, सीखने वाली चुड़ैल, जाल, इशारा, दो-ताले, ट्यूटोरियल, रिज़ल्ट */
+/* extra.js — सेटिंग, दिशा वाली आवाज़, सीखने वाली चुड़ैल, जाल, इशारा, दो-ताले, रिज़ल्ट */
 {
 const el=(tag,css,p=document.body)=>{const e=document.createElement(tag);e.style.cssText=css;p.append(e);return e};
 const box="position:fixed;z-index:97;color:#fff;background:#160508f2;border:2px solid #ffd36b;border-radius:12px;padding:8px 12px;pointer-events:auto;";
@@ -7,16 +7,13 @@ const multi=()=>mode=="duo"||mode=="group";
 
 /* सेटिंग */
 const quality=q=>{window.lowQ=q=="low";try{localStorage.setItem("rkh_q",q)}catch(e){}ren.setPixelRatio(q=="low"?.75:Math.min(devicePixelRatio,1.5));dispatchEvent(new Event("resize"));draw()};
-const gear=el("button",box+"top:6px;left:45%"),pan=el("div",box+"top:54px;left:30%;right:30%;display:none;text-align:center;max-height:70%;overflow:auto");
+const gear=el("button",box+"top:94px;right:8px"),pan=el("div",box+"top:94px;right:60px;width:220px;display:none;text-align:center;max-height:70%;overflow:auto");
 gear.textContent="⚙";gear.onclick=()=>{pan.style.display=pan.style.display=="none"?"block":"none";draw()};
 function draw(){pan.textContent="";const b=(t,f)=>{const x=el("button","display:block;width:100%;margin:5px 0;padding:9px",pan);x.textContent=t;x.onclick=f};
  b((window.lowQ?"✔ ":"")+"Low graphics",()=>quality("low"));b((window.lowQ?"":"✔ ")+"High graphics",()=>quality("high"));
- if(playing){b("🕹 कंट्रोल खिसकाओ / आकार बदलो",()=>{pan.style.display="none";window.rkhEdit?.(true)})}
- b("📘 ट्यूटोरियल दोबारा",()=>{tut=0;try{localStorage.removeItem("rkh_tut")}catch(e){}pan.style.display="none"});
  b("✕",()=>pan.style.display="none")}
-let tut=0;try{tut=localStorage.getItem("rkh_tut")?99:0;quality(localStorage.getItem("rkh_q")||"high")}catch(e){quality("high")}
-const TUT=["बाएँ जॉयस्टिक से चलो, पूरा ऊपर धकेलो तो दौड़ोगे","स्क्रीन घसीटकर चारों तरफ़ देखो","अलमारी के पास 'इस्तेमाल / छुपो' दबाकर छुपो","ऊपर का मिशन बॉक्स और नक्शे का निशान देखो"];
-
+window.setQ=quality;
+try{quality(localStorage.getItem("rkh_q")||"high")}catch(e){quality("high")}
 /* दिशा वाली आवाज़: चुड़ैल के कदम */
 const stepSound=()=>{if(!A||!nb||!A.createStereoPanner||document.hidden)return;const dx=G.x-L.x,dz=G.z-L.z,d=Math.hypot(dx,dz);if(d>14)return;
  const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain(),p=A.createStereoPanner(),n=A.currentTime;
@@ -59,14 +56,13 @@ const dm=drawMap;drawMap=()=>{dm();if(!S||!P?.[me])return;const g=$("map").getCo
  if(m.down&&!w)dot(G.f,G.x,G.z,"#f22","👹");
  if(multi()&&!w&&!S.lvd&&Object.values(P).filter(p=>!p.witch).length==2)(S.lvp||[]).forEach(([f,x,z])=>dot(f,x*C,z*C,"#c8f","🔒"))};
 
-/* बटन, ट्यूटोरियल, रिज़ल्ट */
-let t0=0,done=0,tt=0;
-setInterval(()=>{gear.style.display="block";
+/* बटन, रिज़ल्ट */
+let t0=0,done=0;
+setInterval(()=>{gear.style.display=playing?"none":"block";if(playing)pan.style.display="none";
  if(!playing||!S||!P?.[me]){t0=done=0;[bp,bt,bl].forEach(b=>show(b,false));return}
  t0||=Date.now();const m=P[me],w=S.w==me,two=multi()&&Object.values(P).filter(p=>!p.witch).length==2;
  show(bp,multi()&&!w,m.down?"⚠ चेतावनी दो":"📍 इशारा");show(bt,w,"🕸 जाल "+(S.tr?.length||0)+"/2");
  li=two&&!w&&!m.down&&!S.lvd&&S.lvp?S.lvp.findIndex(([f,x,z])=>near(L,f,x*C,z*C,2.5)):-1;show(bl,li>=0,"🔒 ताला दबाओ");
- if(tut<TUT.length&&!window.gated&&!cine&&Date.now()>tt){say(TUT[tut++]);tt=Date.now()+9000;if(tut==TUT.length)try{localStorage.setItem("rkh_tut",1)}catch(e){}}
  if(S.end&&!done){done=1;const win=S.end=="win",sec=Math.round((Date.now()-t0)/1000),n=Math.min(12,Math.max(0,task()[0]-1));
   setTimeout(()=>{const r=el("div",box+"left:20%;right:20%;top:15%;text-align:center;white-space:pre-line;font-size:18px");r.textContent=(win?"🏆 इंसान बच निकले":"💀 रात ख़त्म")+"\nसमय: "+Math.floor(sec/60)+" मिनट "+sec%60+" सेकंड\nमिशन: "+(win?12:n)+"/12\nपकड़े गए: "+(S?.nc||0)+" बार\n";const x=el("button","padding:8px 20px",r);x.textContent="बंद करो";x.onclick=()=>r.remove()},9000)}},200);
 }

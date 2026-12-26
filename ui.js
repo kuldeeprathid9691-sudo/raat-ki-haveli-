@@ -61,8 +61,8 @@ addEventListener("pointermove",e=>{const h=C3.hold;if(!h||h[2]!=e.pointerId)retu
 for(const n of["pointerup","pointercancel"])addEventListener(n,e=>{if(C3.hold&&C3.hold[2]==e.pointerId)C3.hold=null});
 const leave=()=>{playing=false;stopTimers();window.speechSynthesis?.cancel();try{vcMic?.getTracks().forEach(t=>t.stop());for(const k in vcCalls)vcCalls[k].close();try{Object.values(vcAud).forEach(a=>a.remove?.())}catch(e){}conns.forEach(c=>c.close());peer?.destroy();speechSynthesis.cancel();
 sessionStorage.setItem("rkh_keep",JSON.stringify({l:LANG,w:wide}))}catch(e){}location.reload()};
-function menuText(){mb.textContent=coT("मेनू","Menu");mn.textContent="";btn(mn,"बाहर जाओ","Exit to Menu",leave);
-btn(mn,"सेटिंग्स","Settings",()=>{mn.classList.remove("on");edit(true)});btn(mn,"","",flip).textContent=camText();btn(mn,"📖 डायरी पन्ने","📖 Diary pages",diary)}
+function menuText(){mb.textContent="⚙";mb.setAttribute("aria-label",coT("सेटिंग","Settings"));mn.textContent="";btn(mn,"बाहर जाओ","Exit to Menu",leave);
+btn(mn,"🕹 कंट्रोल बदलो","🕹 Edit controls",()=>{mn.classList.remove("on");edit(true)});btn(mn,"","",flip).textContent=camText();btn(mn,"📖 डायरी पन्ने","📖 Diary pages",diary);btn(mn,"","",()=>{window.setQ?.(window.lowQ?"high":"low");menuText()}).textContent=coT("ग्राफ़िक्स: ","Graphics: ")+(window.lowQ?"Low":"High")}
 menuText();redraw.push(menuText);$("obj").onclick=()=>{if(loop.hint)say(loop.hint)};
 {const s2=$("s2"),l1=$("l1"),back=document.createElement("button");back.id="sback";let view=0;
 function mkPartPoster(){const c=document.createElement("canvas");c.width=270;c.height=480;const g=c.getContext("2d"),P=(col,pts)=>{g.fillStyle=col;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()},O=(col,x,y,r,glow=0)=>{g.fillStyle=col;g.shadowColor=col;g.shadowBlur=glow;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.shadowBlur=0};
@@ -104,7 +104,7 @@ for(const k in vcAud){vcAud[k].pause();vcAud[k].srcObject=null;delete vcAud[k]}
 vcMic?.getTracks().forEach(t=>t.stop());vcMic=null;vcOn=false;vcLabel();vcBar.style.display="none";try{speechSynthesis.cancel()}catch(e){}
 LB.list.forEach(o=>LB.sc.remove(o.g));LB.list=[];LB.on=false;window.gone=[];readyS.clear();duoPick="coop";paintPick();$("menu").classList.remove("lb");$("start").hidden=true;$("start4").hidden=true;$("lobby").textContent="";P={};host=true;playing=false;
 $("s3").hidden=true;$("s2").hidden=false}}
-mb.onclick=()=>{letGo();document.exitPointerLock?.();mn.classList.toggle("on")};
+mb.onclick=()=>{letGo();document.exitPointerLock?.();menuText();mn.classList.toggle("on")};
 /* in move mode, controls are dragged and never fire their game action */
 const hit=e=>document.body.classList.contains("ed")&&e.target.closest?.(Object.keys(NM).map(i=>"#"+i).join());
 const eat=e=>{e.stopPropagation();e.preventDefault()};
