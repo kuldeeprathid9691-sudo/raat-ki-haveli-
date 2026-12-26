@@ -34,7 +34,7 @@ var CTL={};
 function initControlsUI(){
 if(window.THREE){
 try{CTL=JSON.parse(localStorage.getItem("rkh_ctl"))||{}}catch(e){}
-const NM={joy:["जॉयस्टिक","Joystick"],bi:["एक्शन","Action"],b2:["दूसरा एक्शन","Secondary"],bt:["रखो/फेंको","Throw/Drop"],bc:["झुको","Crouch"],map:["नक्शा","Map"],holy:["पवित्र जल","Holy Water"],eye:["फ्री लुक","Free look"],obj:["काम का बॉक्स","Objective"],msg:["संदेश","Message"],tip:["संकेत","Tip"]};
+const NM={w_light:["लाइट","Light"],w_climb:["चढ़ो","Climb"],w_lunge:["झपट्टा","Lunge"],w_spider:["मकड़ी","Spider"],joy:["जॉयस्टिक","Joystick"],bi:["एक्शन","Action"],b2:["दूसरा एक्शन","Secondary"],bt:["रखो/फेंको","Throw/Drop"],bc:["झुको","Crouch"],map:["नक्शा","Map"],holy:["पवित्र जल","Holy Water"],eye:["फ्री लुक","Free look"],obj:["काम का बॉक्स","Objective"],msg:["संदेश","Message"],tip:["संकेत","Tip"]};
 const TXT=["obj","msg","tip"];
 const el=(t,p,id)=>{const o=document.createElement(t);if(id)o.id=id;p.append(o);return o},st=el("style",document.head);
 const applyCtl=()=>{st.textContent=Object.keys(NM).map(id=>{const c=CTL[id];if(!c)return"";const m=c.x!=null;return`#hud #${id}{${m&&TXT.includes(id)?"width:max-content!important;max-width:min(460px,70%)!important;":""}${m?`left:${c.x*100}%!important;top:${c.y*100}%!important;right:auto!important;bottom:auto!important;`:""}transform:${m?"translate(-50%,-50%) ":""}scale(${+c.s||1})!important}`}).join("")};

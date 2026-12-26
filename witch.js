@@ -23,8 +23,8 @@ const ai2=ai;ai=dt=>{if(S&&S.w&&P[S.w]&&G&&!window.gated){
 
 /* बटन */
 const mk=(txt,top,a,key)=>{const b=document.createElement("button");b.style.cssText="position:absolute;left:8px;top:"+top+"%;z-index:9;display:none;pointer-events:auto;width:auto;padding:10px 14px;border-radius:14px;border:2px solid #ff2a2a;background:#200a;color:#fff";
- b.onpointerdown=e=>{e.preventDefault();act({k:"w",a})};$("hud").append(b);addEventListener("keydown",e=>{if(e.code==key&&!e.repeat&&isW())act({k:"w",a})});return[b,txt,a]};
-const btns=[mk("💡 लाइट",38,"light","KeyX"),mk("🧗 चढ़ो",47,"climb","KeyZ"),mk("🐾 झपट्टा",56,"lunge","KeyF")];
+ b.id="w_"+a;b.onpointerdown=e=>{e.preventDefault();act({k:"w",a})};$("hud").append(b);addEventListener("keydown",e=>{if(e.code==key&&!e.repeat&&isW())act({k:"w",a})});return[b,txt,a]};
+const btns=[mk("💡 लाइट",38,"light","KeyX"),mk("🧗 चढ़ो",47,"climb","KeyZ"),mk("🐾 झपट्टा",56,"lunge","KeyF"),mk("🕷 मकड़ी",65,"spider","KeyV")];
 const css=document.createElement("style");css.textContent="#tip,#obj span{display:none!important}";document.head.append(css);
 setInterval(()=>{const w=isW();for(const[b,t,a]of btns){b.style.display=w?"block":"none";if(!w)continue;const cd=a=="light"?S.lcd:a=="lunge"?S.gcd:0;
   b.textContent=a=="climb"?["🧗 दीवार","🧗 छत","⬇ ज़मीन"][S.cl||0]:t+(cd>0?" "+Math.ceil(cd):"");b.style.opacity=cd>0?.4:1}
@@ -48,7 +48,7 @@ put(new T.SphereGeometry(.018,8,6),glow,0,.1,.155);put(new T.BoxGeometry(.008,.0
 const nv=new T.AmbientLight(0x99bbaa,0);scene.add(nv);
 const rr=ren.render.bind(ren);
 ren.render=(s,c)=>{if(s!==scene||c!==cam||!playing||!S||!S.w)return rr(s,c);
- const w=S.w==me,cl=S.cl||0,p=ghost.position.clone(),r=ghost.rotation.clone(),cy=cam.position.y;
+ const w=S.w==me,cl=0,p=ghost.position.clone(),r=ghost.rotation.clone(),cy=cam.position.y;
  if(cl==2){ghost.position.y+=H-.3;ghost.rotation.z=Math.PI;if(w)cam.position.y+=1.6}
  if(cl==1){const q=P[S.w],d=[[1,0],[-1,0],[0,1],[0,-1]].find(([a,b])=>!free(q.f,q.x+a*1.5,q.z+b*1.5,.2))||[1,0];
   ghost.position.x+=d[0]*.7;ghost.position.z+=d[1]*.7;ghost.position.y+=1.2;ghost.rotation.z=d[0]?d[0]*1.2:1.2;if(w)cam.position.y+=.9}
