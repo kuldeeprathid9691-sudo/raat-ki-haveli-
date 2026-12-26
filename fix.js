@@ -17,25 +17,32 @@ add(head,new T.SphereGeometry(.21,18,12,0,7,0,1.5),hair,0,.02,-.03).rotation.x=-
 [-1,1].forEach(i=>{add(head,new T.SphereGeometry(.03,8,8),eye,i*.07,.03,.172);for(let k=0;k<3;k++)add(head,new T.CylinderGeometry(.025,.004,.7,5),hair,i*(.14+k*.035),-.27,-.02-k*.04)});
 add(head,new T.BoxGeometry(.11,.035,.03),hair,0,-.08,.17);
 const limbs=[[-1,1,0],[1,1,.5],[-1,-1,.5],[1,-1,0]].map(([s,f,o])=>({s,f,o,a:bone(sp,.085,skin),b:bone(sp,.065,skin),h:add(sp,new T.SphereGeometry(.075,8,6),skin)}));
-const gait=ph=>limbs.forEach(l=>{const t=(ph+l.o)%1,swing=t<.4,k=swing?t/.4:(t-.4)/.6;
- const root=V(l.s*.2,0,l.f*.3),foot=V(l.s*.68,-.34+(swing?Math.sin(k*3.14)*.22:0),l.f*.55+(swing?-.25+.5*k:.25-.5*k)),knee=root.clone().lerp(foot,.45).add(V(l.s*.18,.42,0));
+/* पैर सतह पर जमे रहते हैं; तिरछी जोड़ी बारी-बारी से कदम रखती है */
+limbs.forEach(l=>{for(let i=-1;i<2;i++)add(l.h,new T.ConeGeometry(.018,.16,5),hair,i*.05,-.02,.11).rotation.x=Math.PI/2});
+const gait=(dt,fw,n,speed)=>limbs.forEach(l=>{const ideal=sp.localToWorld(V(l.s*.68,-.34,l.f*.55)).addScaledVector(fw,Math.min(.25,speed*.05));
+ if(!l.at||l.at.distanceTo(ideal)>1.6){l.at=ideal.clone();l.t=1;l.from=ideal.clone()}
+ if(l.t>=1&&l.at.distanceTo(ideal)>.4&&!limbs.some(k=>k.o!==l.o&&k.t<1)){l.from=l.at.clone();l.at=ideal.clone();l.t=0}
+ l.t=Math.min(1,(l.t??1)+dt*(6+speed));
+ const foot=sp.worldToLocal(l.from.clone().lerp(l.at,l.t).addScaledVector(n,Math.sin(l.t*Math.PI)*.22)),root=V(l.s*.2,0,l.f*.3),knee=root.clone().lerp(foot,.45).add(V(l.s*.18,.42,0));
  span(l.a,root,knee);span(l.b,knee,foot);l.h.position.copy(foot)});
+window.spHead=head;
+let up=0,fall=null;
 
 /* दीवार किस तरफ़ है */
 const wall=q=>{for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(let d=.3;d<=1.6;d+=.1)if(!free(q.f,q.x+a*d,q.z+b*d,.05))return{a,b,d};return null};
-let ph=0,last=null,tPrev=0;
+let last=null,tPrev=0;
 const crawlPose=(dt)=>{const w=P[S.w],y=w.f*H,cl=S.cl||0,n=V(0,1,0),p=V(w.x,y+.45,w.z),face=V(-Math.sin(w.yaw),0,-Math.cos(w.yaw));
  if(cl==2){n.set(0,-1,0);p.y=y+H-.45}
  if(cl==1){const k=wall(w);if(k){n.set(-k.a,0,-k.b);p.set(w.x+k.a*(k.d-.45),y+1.5,w.z+k.b*(k.d-.45))}}
- const move=last?V(w.x-last.x,0,w.z-last.z):V(),far=sp.position.distanceTo(p)>4;last={x:w.x,z:w.z};
- ph=(ph+move.length()*.85)%1;
+ if(fall){fall.v-=9.8*dt;fall.y+=fall.v*dt;if(fall.y<=y+.45){fall.y=y+.45;if(fall.v<-1.5)fall.v*=-.25;else fall=null}if(fall)p.y=fall.y}
+ const move=last?V(w.x-last.x,0,w.z-last.z):V(),speed=Math.min(8,move.length()/(dt||1)),far=sp.position.distanceTo(p)>4;last={x:w.x,z:w.z};
  let fw=(move.lengthSq()>1e-5?move.normalize():face.clone()).projectOnPlane(n);
  if(fw.lengthSq()<.05)fw=(Math.abs(n.y)>.5?V(0,0,1):V(0,1,0)).projectOnPlane(n);fw.normalize();
  const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(n.clone().cross(fw),n,fw)),k=far?1:1-Math.exp(-12*dt);
- sp.position.lerp(p,k);sp.quaternion.slerp(q,k);gait(ph);sp.updateMatrixWorld(true);
+ sp.position.lerp(p,k);if(fall)sp.position.y=p.y;sp.quaternion.slerp(q,k);sp.updateMatrixWorld(true);gait(dt,fw,n,speed);
  /* मुंडी: पास के इंसान को, वरना जिधर नज़र; छत पर नीचे की ओर */
  const h=Object.values(P).find(o=>o!==w&&!o.dead&&o.f==w.f&&Math.hypot(o.x-w.x,o.z-w.z)<8),hp=head.getWorldPosition(V());
- head.lookAt(h?V(h.x,y+1.3,h.z):hp.add(face).add(V(0,cl?-.9:-.1,0)))};
+ const old=head.quaternion.clone();head.lookAt(h?V(h.x,y+1.3,h.z):hp.add(face).add(V(0,cl?-.9:-.1,0)));const aim=head.quaternion.clone();head.quaternion.copy(old).slerp(aim,1-Math.exp(-7*dt))};
 
 /* घसीटने वाला हाथ और कुर्सी */
 const arm=new T.Group();scene.add(arm);arm.visible=false;
@@ -65,7 +72,8 @@ ren.render=(s,c)=>{
  }else if(m.tied&&!m.witch&&cine<4){const o=self(),y=m.f*H,fw=V(-Math.sin(L.yaw),0,-Math.cos(L.yaw)),at=V(L.x,y+.85,L.z);
   o.g.visible=true;o.g.position.set(L.x,y,L.z);o.g.rotation.set(0,L.yaw,0);coPose(o,{x:L.x,z:L.z,tied:1},"",dt);
   camTo(at,at.clone().addScaledVector(fw,2.2).add(V(0,.8,0)),at,m.f);lamp.position.copy(at).add(V(0,1.2,0));lamp.intensity=1.2}
- if(S.w&&P[S.w]&&!drag&&(S.cl||S.sb>0)){
+ if(S.cl)up=1;else if(up){up=0;if(S.w&&P[S.w]&&sp.position.y-P[S.w].f*H>.8)fall={y:sp.position.y,v:0}}
+ if(S.w&&P[S.w]&&!drag&&(S.cl||S.sb>0||fall)){
   if(S.w==me&&!ghost.visible){const k=wall(P[me]);if(S.cl==2){cam.position.y=m.f*H+H-.5;cam.rotation.x-=.55}
     else if(S.cl==1&&k){cam.position.x+=k.a*(k.d-.5);cam.position.z+=k.b*(k.d-.5);cam.position.y+=.5;cam.rotation.z+=((-k.a*Math.cos(L.yaw)+k.b*Math.sin(L.yaw))>0?-1:1)*.6}
     else cam.position.y-=.8}

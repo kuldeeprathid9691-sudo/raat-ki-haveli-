@@ -89,12 +89,12 @@ function ai0(dt){G.bc=Math.max(0,(G.bc||0)-dt);G.lure=Math.max(0,(G.lure||0)-dt)
 if(Math.abs(end-G.z)<.05){G.f=c.lo+(c.up?1:0);G.path=[];delete G.climb;delete G.y}
 if(G.grace>0)G.grace-=dt;else for(const p of alive)if(!p.hid&&p.f==G.f&&Math.hypot(p.x-G.x,p.z-G.z)<2.4&&clear(G,p))catchP(p);return}}
  if(!G.at||G.at.f!=G.f||G.bash>0||G.drag||Math.hypot(G.x-G.at.x,G.z-G.at.z)>1.5)G.at={x:G.x,z:G.z,f:G.f,t:0};
- else if((G.at.t+=dt)>15){G.goal=G.hunt=null;G.path=[];G.st="patrol";G.at.t=0}
+ else if((G.at.t+=dt)>6){G.goal=G.hunt=null;G.path=[];G.st="patrol";G.at.t=0}
  if(G.drag){if((G.drag.t-=dt)<=0){const p=P[G.drag.id];G.drag=null;if(p&&!p.dead)catchP(p)}return}
  G.rush=Math.max(0,(G.rush||0)-dt);
  const h=G.hunt;if(h){const p=P[h.id];h.t+=dt;if(!p||p.down||p.dead||(!p.hid&&h.t>.5)){G.hunt=null}else{if((G.t-=dt)<0){G.path=path(G.f,G,h);G.t=.5}const n=G.path[0]||h,dx=n.x-G.x,dz=n.z-G.z,d=Math.hypot(dx,dz);G.st="chase";if(doorStop(dt,n))return;if(d>.15){const v=Math.min(DF().c*dt,d);G.x+=dx/d*v;G.z+=dz/d*v;G.ry=Math.atan2(dx,dz)}else G.path.shift();if(Math.hypot(h.x-G.x,h.z-G.z)<1.6){p.pull=(p.pull||0)+1;G.hunt=null;G.drag={id:h.id,t:1.5}}return}}
 const front=p=>S.diff!="e"||G.st=="chase"||(p.x-G.x)*Math.sin(G.ry||0)+(p.z-G.z)*Math.cos(G.ry||0)>0;
- const seen=!(G.lure>0)&&alive.find(p=>!p.hid&&p.f==G.f&&front(p)&&sameRoom(G,p)&&Math.hypot(p.x-G.x,p.z-G.z)<(p.cr?DF().cv:DF().v)&&clear(G,p));
+ const seen=!(G.lure>0)&&[...alive].sort((a,b)=>Math.hypot(a.x-G.x,a.z-G.z)-Math.hypot(b.x-G.x,b.z-G.z)).find(p=>!p.hid&&p.f==G.f&&front(p)&&sameRoom(G,p)&&Math.hypot(p.x-G.x,p.z-G.z)<(p.cr?DF().cv:DF().v)&&clear(G,p));
 if(!seen&&G.st=="chase"&&alive.some(p=>p.hid&&p.f==G.f))G.st="investigate";
 if(seen){if(G.st!="chase")G.path=[];G.st="chase";G.goal={f:seen.f,x:seen.x,z:seen.z}}
 if(!G.bkc&&!(G.lure>0)&&!(G.grace>0)&&alive.some(p=>!p.hid&&p.f==G.f&&(sameRoom(G,p)||G.st=="chase"&&Math.hypot(p.x-G.x,p.z-G.z)<7)&&los(G,p))){G.bo=3.5;G.bkc=14}
