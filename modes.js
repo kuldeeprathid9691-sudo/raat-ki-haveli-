@@ -1,5 +1,5 @@
 /* modes.js — Solo / Duo / Group / VS के नियम */
-function dayRule(all){if(!S.mode4||S.day>=4){S.end="lose";return}S.day++;(S.traps||={}).cd={};for(const p of all){p.dead=p.down=p.tied=p.pull=0;p.hid=null;p.n2=(p.n2||0)+1;p.f=0;p.x=2.5*C;p.z=11*C;if(p.witch){p.f=1;p.x=27;p.z=18}}coCaptive();S.kid=null;G={f:1,x:27,z:18,st:"patrol",path:[],t:0,grace:20};emit({t:"c",m:"दिन "+S.day+"/4 / Day "+S.day+"/4"})}
+function dayRule(all){if(!S.mode4||S.day>=4){S.end="lose";return}S.day++;delete S.endT;(S.traps||={}).cd={};for(const p of all){p.dead=p.down=p.tied=p.pull=0;p.hid=null;p.n2=(p.n2||0)+1;p.f=0;p.x=2.5*C;p.z=11*C;if(p.witch){p.f=1;p.x=27;p.z=18}}coCaptive();S.kid=null;G={f:1,x:27,z:18,st:"patrol",path:[],t:0,grace:S.w?30:20};emit({t:"c",m:"दिन "+S.day+"/4 / Day "+S.day+"/4"})}
 let feet=null,bits=[];
 function setupDay(){release0();clearProp();ropes.clear();HND.length=ROPE.length=LOOSE.length=0;struggle=0;bits=[];const d=S.day;L.stage=d==2?"hang":d==3?"cot":"";L.drop=0;L.doom=0;L.tied=d==2||d==1?10:d==3?1:0;L.pitch=d==1?-.5:0;L.clock=300;shk=0;
 S.kid=null;prop=new T.Group();prop.position.set(L.x,0,L.z);scene.add(prop);const lamp=new T.PointLight(0xffd8b0,.8,6);lamp.position.set(.6,2.4,.3);prop.add(lamp);
@@ -70,7 +70,7 @@ o.grip.rotation.x=-(o.arms[1].rotation.x+o.elbows[1].rotation.x+o.up.rotation.x)
 to(o.arms[0],-.07-br*.012,"z");to(o.arms[1],.07+br*.012,"z");
 o.sd.visible=!p.down&&!sit;o.rope.visible=o.chair.visible=sit;
 if(key!=o.key){o.key=key;while(o.grip.children.length)o.grip.remove(o.grip.children[0]);if(key){const m=model(key);m.scale.setScalar(.5);o.grip.add(m)}}}
-avatar=function(id){const o=coHuman(Object.keys(P).indexOf(id),P[id].n);scene.add(o.g);return others[id]=o};
+function avatar(id){const o=coHuman(Object.keys(P).indexOf(id),P[id].n);scene.add(o.g);return others[id]=o}
 /* flow */
 const coNick=()=>{let v=coName;try{v=v||localStorage.getItem("rkh_nick")}catch(e){}return v||"खिलाड़ी"};
 const coRes=coEl("button","rescue",document.getElementById("hud"));
@@ -78,10 +78,10 @@ let coWho=null;
 coRes.onclick=()=>coWho&&act({k:"free",id:coWho});
 function coCaptive(){const h=Object.keys(P).filter(i=>!P[i].witch);if(h.length>1)Object.assign(P[h[(S.day||1)%h.length]],{tied:1,f:1,x:27,z:18})}
 function coDay(){const m=P[me];if(mode=="solo"||!m||m.witch)return;if(m.tied){clearProp();L.tied=0;L.stage="";return}setupDay();if(S.day==3&&!S.got.patal)L.tied=6}
-function coStory(){if(mode=="solo")return;const id=Object.keys(P).find(i=>P[i].tied),n=id?P[id].n:"",d=S.day||1;const hi=["पहली रात: अपनी रस्सी खोलो।","दूसरी रात: तुम उल्टे लटके हो, पैर की रस्सी छुड़ाओ।","तीसरी रात: सांकल तोड़ो।","आख़िरी रात: साथ मिलकर बाहर निकलो, वरना सब ख़त्म।"][d-1],en=["Night one: untie yourself.","Night two: you hang upside down. Free your feet.","Night three: break the chain.","Last night: escape together or it is over."][d-1];speakX(coT(hi+(n?" "+n+" ऊपर कुर्सी से बँधा है, उसे बचाओ!":""),en+(n?" "+n+" is tied to a chair upstairs. Rescue them!":"")));dlgOff(9000)}
+function coStory(){if(mode=="solo")return;if(S.w==me){speakX(coT("तुम चुड़ैल हो। चार रातें हैं, उसे बाहर मत निकलने दो।","You are the witch. You have four nights. Do not let them escape."));dlgOff(9000);return}const id=Object.keys(P).find(i=>P[i].tied),n=id?P[id].n:"",d=S.day||1;const hi=["पहली रात: अपनी रस्सी खोलो।","दूसरी रात: तुम उल्टे लटके हो, पैर की रस्सी छुड़ाओ।","तीसरी रात: सांकल तोड़ो।","आख़िरी रात: साथ मिलकर बाहर निकलो, वरना सब ख़त्म।"][d-1],en=["Night one: untie yourself.","Night two: you hang upside down. Free your feet.","Night three: break the chain.","Last night: escape together or it is over."][d-1];speakX(coT(hi+(n?" "+n+" ऊपर कुर्सी से बँधा है, उसे बचाओ!":""),en+(n?" "+n+" is tied to a chair upstairs. Rescue them!":"")));dlgOff(9000)}
 function coTick(dt){if(!S||!P[me]||mode=="solo"||window.gated)return;const m=P[me];
 if(m.tied){if(!coPlaced){coPlaced=true;L.f=1;L.x=27;L.z=18;say(coT("आप ऊपर कुर्सी से बँधे हैं! दोस्त को बुलाओ।","You're tied to a chair upstairs! Call your friend."))}L.tied=0;L.stage=""}
-coWho=Object.keys(P).find(i=>i!=me&&P[i].tied&&!m.tied&&!m.down&&P[i].f==L.f&&Math.hypot(P[i].x-L.x,P[i].z-L.z)<2.4)||null;coRes.style.display=coWho?"block":"none";coRes.textContent=coT("दोस्त की रस्सी खोलो","Untie your friend");
+coWho=Object.keys(P).find(i=>i!=me&&P[i].tied&&!m.witch&&!m.tied&&!m.down&&P[i].f==L.f&&Math.hypot(P[i].x-L.x,P[i].z-L.z)<2.4)||null;coRes.style.display=coWho?"block":"none";coRes.textContent=coT("दोस्त की रस्सी खोलो","Untie your friend");
 if(!host)return;const all=Object.values(P);all.forEach(p=>p.hold>0&&(p.hold-=dt));
 if((coKid-=dt)<0){coKid=35;const up=all.filter(p=>!p.witch&&!p.down&&!p.dead&&!p.tied),lone=up.length>1&&up.find(p=>all.every(q=>q==p||q.f!=p.f||Math.hypot(q.x-p.x,q.z-p.z)>12));
 if(lone){lone.hold=3;kidSpawn({...kidNear(lone),t:5,v:1.2});emit({t:"c",m:"👧 "+lone.n+coT(" अकेला है, छोटी चुड़ैल ने पकड़ लिया! मदद करो!"," is alone and the child ghost has grabbed them! Go help!")})}

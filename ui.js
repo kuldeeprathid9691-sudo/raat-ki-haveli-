@@ -20,7 +20,7 @@ MAP[f].forEach((row,z)=>[...row].forEach((c,x)=>{const door=DOORS[f+","+x+","+z]
 g.textAlign="center";g.textBaseline="middle";g.font="7px sans-serif";g.fillStyle="#fff";
 if(f<2){[2,8.5,15].forEach((x,c)=>[2,6.5,11].forEach((z,w)=>g.fillText(NAMES[f][w*3+c],x*10+5,z*10+5,c==1?40:30)));[[5,"बायाँ गलियारा"],[12,"दायाँ गलियारा"]].forEach(([x,t])=>{g.save();g.translate(x*10+5,65);g.rotate(-Math.PI/2);g.fillText(t,0,0,80);g.restore()})}else g.fillText("खुली छत",90,30);
 g.fillStyle="#000";g.fillText("S",165,125);if(!f){g.fillText("G",75,135);g.fillStyle="#ffd24a";g.fillText("मुख्य गेट",75,125,40)}
-const q=aim(),m=[q[1],q[2]];dot(m[0],m[1],"#ff0",4+Math.sin(performance.now()/150));dot(L.x/C,L.z/C,"#0f0",4);if(G.f==f)dot(G.x/C,G.z/C,"#f22",4)}
+const q=aim(),m=[q[1],q[2]];if(!P?.[me]?.witch)dot(m[0],m[1],"#ff0",4+Math.sin(performance.now()/150));dot(L.x/C,L.z/C,"#0f0",4);if(G.f==f)dot(G.x/C,G.z/C,"#f22",4)}
 {const s1=document.getElementById("s1"),pl=document.getElementById("play"),inp=document.getElementById("nick"),box_=coEl("div","prof",null||document.getElementById("menu")),h=coEl("b","ph",box_),sv=coEl("button","psave",box_),info=coEl("div","pinfo",box_);
 const bd_=coEl("button","pbadge",box_);let editing=!coName;bd_.onclick=()=>{editing=true;show();inp.focus()};box_.parentNode.prepend(box_);s1.style.textAlign="center";box_.insertBefore(inp,sv);inp.value=coName;
 const show=()=>{box_.classList.toggle("mini",!editing);bd_.textContent="👤 "+coName;h.textContent=coT("प्रोफ़ाइल","Profile");sv.textContent=coT("सेव","Save");info.textContent=coName?coT("सेव किया नाम: ","Saved name: ")+coName:coT("अपना नाम लिखकर सेव करो","Type your name and save")};show();redraw.push(show);
@@ -102,7 +102,7 @@ bk.onclick=()=>{conns.forEach(dropConn);conns=[];for(const k in vcCalls){dropCon
 if(peer){try{peer.removeAllListeners?.();peer.destroy()}catch(e){}peer=null}
 for(const k in vcAud){vcAud[k].pause();vcAud[k].srcObject=null;delete vcAud[k]}
 vcMic?.getTracks().forEach(t=>t.stop());vcMic=null;vcOn=false;vcLabel();vcBar.style.display="none";try{speechSynthesis.cancel()}catch(e){}
-LB.list.forEach(o=>LB.sc.remove(o.g));LB.list=[];LB.on=false;$("menu").classList.remove("lb");$("start").hidden=true;$("start4").hidden=true;$("lobby").textContent="";P={};host=true;playing=false;
+LB.list.forEach(o=>LB.sc.remove(o.g));LB.list=[];LB.on=false;window.gone=[];readyS.clear();duoPick="coop";paintPick();$("menu").classList.remove("lb");$("start").hidden=true;$("start4").hidden=true;$("lobby").textContent="";P={};host=true;playing=false;
 $("s3").hidden=true;$("s2").hidden=false}}
 mb.onclick=()=>{letGo();document.exitPointerLock?.();mn.classList.toggle("on")};
 /* in move mode, controls are dragged and never fire their game action */
